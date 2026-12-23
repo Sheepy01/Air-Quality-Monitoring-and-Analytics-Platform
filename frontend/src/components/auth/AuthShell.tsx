@@ -3,12 +3,9 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Check } from 'lucide-react'
 import { BrandMark } from '@/components/layout/BrandMark'
 import { SplitText } from '@/components/reactbits/SplitText'
-import { useAnalytics } from '@/lib/analytics/useAnalytics'
-import type { Meta } from '@/lib/analytics/types'
+import { usePublicSummary } from '@/lib/analytics/usePublicSummary'
 import { fmtDate, fmtInt } from '@/lib/analytics/format'
 import { EASE, gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
-
-const NO_QUERY = {}
 
 interface AuthShellProps {
   eyebrow: string
@@ -19,7 +16,7 @@ interface AuthShellProps {
   children: ReactNode
 }
 
-/** Shared frame for sign-in and registration: brand bar, context column, form card */
+/** Frame for the sign-in page: brand bar, context column, form card */
 export function AuthShell({ eyebrow, heading, intro, points, children }: AuthShellProps) {
   const root = useRef<HTMLDivElement>(null)
 
@@ -95,15 +92,15 @@ export function AuthShell({ eyebrow, heading, intro, points, children }: AuthShe
 
 /** What the record covers, read from the data itself; hidden if it cannot be loaded */
 function Coverage() {
-  const meta = useAnalytics<Meta>('meta', NO_QUERY)
-  if (meta.error) return null
-  const m = meta.data
-  const bihar = m?.states.find((s) => s.name === 'Bihar')
-  const hasOther = m?.states.some((s) => s.name !== 'Bihar') ?? false
+  // The public summary: the full analytics API needs an account
+  const summary = usePublicSummary()
+  if (summary.error) return null
+  const m = summary.data?.coverage
+  const hasOther = (m?.other_states.length ?? 0) > 0
   const items = [
-    { label: 'Monitoring stations', value: m ? fmtInt(m.totals.stations) : undefined },
-    { label: 'Bihar districts', value: bihar ? fmtInt(bihar.districts.length) : undefined },
-    { label: 'Pollutants', value: m ? fmtInt(m.metrics.filter((x) => x.key !== 'aqi').length) : undefined },
+    { label: 'Monitoring stations', value: m ? fmtInt(m.stations) : undefined },
+    { label: 'Bihar districts', value: m ? fmtInt(m.bihar_districts) : undefined },
+    { label: 'Pollutants', value: m ? fmtInt(m.pollutants) : undefined },
     { label: 'Years of daily data', value: m ? fmtInt(m.years.length) : undefined },
   ]
 
@@ -120,7 +117,7 @@ function Coverage() {
         ))}
       </dl>
       <p className="mt-5 text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-        {m
+        {m?.date_range.min && m.date_range.max
           ? `Daily means from CPCB continuous monitoring stations, ${fmtDate(m.date_range.min)} – ${fmtDate(m.date_range.max)}${hasOther ? ', including Aurangabad (Maharashtra) stations in the same dataset' : ''}. Historical record, not a live feed.`
           : 'Daily means from CPCB continuous monitoring stations. Historical record, not a live feed.'}
       </p>

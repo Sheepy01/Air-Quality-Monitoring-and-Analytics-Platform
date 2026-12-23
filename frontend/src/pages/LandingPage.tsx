@@ -16,9 +16,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/layout/BrandMark'
 import Footer from '@/components/layout/Footer'
-import { authUtils } from '@/lib/utils/auth'
-import { useAnalytics } from '@/lib/analytics/useAnalytics'
-import type { Insights, Meta, Overview, Stations } from '@/lib/analytics/types'
+import { useAuthStore } from '@/store/authStore'
+import { usePublicSummary } from '@/lib/analytics/usePublicSummary'
+import type { Overview, PublicSummary } from '@/lib/analytics/types'
 import {
   CATEGORY_COLOR,
   CATEGORY_INK,
@@ -39,8 +39,6 @@ import { Magnet } from '@/components/reactbits/Magnet'
 import { TiltCard } from '@/components/motion/TiltCard'
 import { CountUp } from '@/components/motion/CountUp'
 import { SeverityChip } from '@/components/analytics/PageParts'
-
-const NO_QUERY = {}
 
 const FEATURES = [
   {
@@ -82,11 +80,11 @@ const FEATURES = [
 ]
 
 export function LandingPage() {
-  const signedIn = authUtils.isAuthenticated()
-  const meta = useAnalytics<Meta>('meta', NO_QUERY)
-  const overview = useAnalytics<Overview>('overview', NO_QUERY)
-  const stations = useAnalytics<Stations>('stations', { metric: 'aqi' })
-  const insights = useAnalytics<Insights>('insights', { metric: 'aqi' })
+  const signedIn = useAuthStore((s) => s.status === 'authenticated')
+  // The public landing page shows only the headline summary; everything else needs an account
+  const summary = usePublicSummary()
+  const overview = { data: summary.data?.overview }
+  const insights = { data: summary.data?.insights, error: summary.error }
   const pageRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
 
@@ -111,15 +109,10 @@ export function LandingPage() {
     { scope: heroRef }
   )
 
-  const failed = meta.error || overview.error || stations.error
-  const retryAll = () => {
-    meta.retry()
-    overview.retry()
-    stations.retry()
-    insights.retry()
-  }
+  const failed = summary.error
+  const retryAll = summary.retry
 
-  const coverage = meta.data ? describeCoverage(meta.data) : null
+  const coverage = summary.data ? describeCoverage(summary.data.coverage) : null
 
   return (
     <div ref={pageRef} className="min-h-screen bg-background text-neutral-900 dark:text-neutral-100">
@@ -159,14 +152,9 @@ export function LandingPage() {
                 <Link to="/dashboard">Open dashboard</Link>
               </Button>
             ) : (
-              <>
-                <Button asChild size="sm" variant="ghost" className="rounded-full text-white hover:bg-white/10 hover:text-white">
-                  <Link to="/login">Sign in</Link>
-                </Button>
-                <Button asChild size="sm" className="rounded-full bg-white text-neutral-900 hover:bg-neutral-100">
-                  <Link to="/register">Create account</Link>
-                </Button>
-              </>
+              <Button asChild size="sm" className="rounded-full bg-white text-neutral-900 hover:bg-neutral-100">
+                <Link to="/login">Sign in</Link>
+              </Button>
             )}
           </nav>
         </header>
@@ -203,7 +191,7 @@ export function LandingPage() {
                   size="lg"
                   className="group h-12 rounded-full bg-mint-200 px-6 text-[15px] font-semibold text-forest-950 shadow-[0_12px_30px_-12px_rgb(142_220_187/0.6),inset_0_1px_0_rgb(255_255_255/0.6)] hover:bg-mint-100"
                 >
-                  <Link to="/dashboard">
+                  <Link to={signedIn ? '/dashboard' : '/login?next=%2Fdashboard'}>
                     Explore the dashboard
                     <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-base ease-out group-hover:translate-x-0.5" aria-hidden />
                   </Link>
@@ -217,7 +205,7 @@ export function LandingPage() {
             </div>
             {!signedIn && (
               <p data-hero-fade className="mt-4 text-sm text-neutral-400">
-                The dashboard needs a free account.
+                Access is by invitation: accounts are issued by the platform administrator.
               </p>
             )}
           </div>
@@ -263,7 +251,7 @@ export function LandingPage() {
               </Button>
             </div>
           ) : (
-            <Glance overview={overview.data} stations={stations.data} />
+            <Glance overview={overview.data} extremes={summary.data?.extremes} />
           )}
         </div>
       </section>
@@ -394,15 +382,13 @@ export function LandingPage() {
   )
 }
 
-function describeCoverage(meta: Meta) {
-  const bihar = meta.states.find((s) => s.name === 'Bihar')
-  const districts = bihar?.districts.length ?? 0
-  const hasMpcb = meta.states.some((s) => s.name !== 'Bihar')
-  const firstYear = meta.years[0]
-  const lastYear = meta.years[meta.years.length - 1]
+function describeCoverage(coverage: PublicSummary['coverage']) {
+  const hasMpcb = coverage.other_states.length > 0
+  const firstYear = coverage.years[0]
+  const lastYear = coverage.years[coverage.years.length - 1]
   return {
-    stations: fmtInt(meta.totals.stations),
-    districts: `${districts} districts of Bihar${hasMpcb ? ' (and Aurangabad, Maharashtra)' : ''}`,
+    stations: fmtInt(coverage.stations),
+    districts: `${coverage.bihar_districts} districts of Bihar${hasMpcb ? ' (and Aurangabad, Maharashtra)' : ''}`,
     years: firstYear === lastYear ? `${firstYear}` : `${firstYear}–${lastYear}`,
     hasMpcb,
   }
@@ -511,12 +497,11 @@ function CategoryStrip({ categories, className }: { categories: Overview['catego
   )
 }
 
-function Glance({ overview, stations }: { overview?: Overview; stations?: Stations }) {
+function Glance({ overview, extremes }: { overview?: Overview; extremes?: PublicSummary['extremes'] }) {
   const aqi = overview?.metrics.aqi
   const category = categoryOf(aqi?.mean)
-  const ranked = (stations?.stations ?? []).filter((s) => s.ranked && s.mean !== null).sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0))
-  const highest = ranked[0]
-  const lowest = ranked[ranked.length - 1]
+  const highest = extremes?.highest
+  const lowest = extremes?.lowest
   const poor = overview?.categories.filter((c) => ['Poor', 'Very Poor', 'Severe'].includes(c.category)).reduce((sum, c) => sum + (c.share ?? 0), 0)
   const topPollutant = overview?.dominant_pollutants[0]
 
@@ -573,9 +558,9 @@ function Glance({ overview, stations }: { overview?: Overview; stations?: Statio
       </dl>
 
       {overview && <CategoryBar categories={overview.categories} />}
-      {ranked.length > 0 && (
+      {highest && (
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          Station ranking uses stations with at least {stations?.min_days_for_ranking ?? 30} days of AQI. Stations measured mostly in one season can rank higher or lower than a full-year mean would.
+          Station ranking uses stations with at least {extremes?.min_days_for_ranking ?? 30} days of AQI. Stations measured mostly in one season can rank higher or lower than a full-year mean would.
         </p>
       )}
     </div>

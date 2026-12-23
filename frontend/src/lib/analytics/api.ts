@@ -1,13 +1,10 @@
 import axios from 'axios'
-import { APP_CONFIG } from '@/app/config'
+import { api } from '@/services/api'
 import type { Filters } from './types'
 
-// Public, read-only data: no JWT (an expired token would only cause a 401),
-// so this client is separate from the shared `api` instance.
-export const analyticsClient = axios.create({
-  baseURL: APP_CONFIG.apiUrl,
-  timeout: 60000,
-})
+// Analytics need a signed-in session; the shared client sends the session
+// cookie and signs the app out if the server reports the session expired.
+export const analyticsClient = api
 
 export type QueryValue = string | number | null | undefined | (string | number)[]
 export type Query = Record<string, QueryValue>

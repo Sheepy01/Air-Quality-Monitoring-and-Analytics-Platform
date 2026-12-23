@@ -5,6 +5,12 @@ const cache = new Map<string, unknown>()
 const inflight = new Map<string, Promise<unknown>>()
 const MAX_ENTRIES = 120
 
+/** Forget every cached result (on sign-in and sign-out). */
+export function clearAnalyticsCache() {
+  cache.clear()
+  inflight.clear()
+}
+
 function load<T>(url: string): Promise<T> {
   if (cache.has(url)) return Promise.resolve(cache.get(url) as T)
   const pending = inflight.get(url)

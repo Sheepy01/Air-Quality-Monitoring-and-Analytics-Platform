@@ -13,6 +13,8 @@ const ERROR_TEXT: Record<ChatErrorKind, string> = {
   network: "Couldn't reach the assistant. Please try again.",
   server: "Couldn't reach the assistant. Please try again.",
   rate_limit: "You're sending messages too quickly. Please wait a moment.",
+  forbidden: 'AirBot is not enabled for your account. The platform administrator can enable it.',
+  expired: 'Your session has ended. Sign in again to continue the conversation.',
 }
 
 interface ChatState {

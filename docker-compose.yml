@@ -43,6 +43,9 @@ services:
   frontend:
     build: ./frontend
     container_name: air_frontend
+    environment:
+      # Vite proxies /api, /admin and /static here (same-origin, like Vercel)
+      API_PROXY_TARGET: http://backend:8000
     volumes:
       - ./frontend:/app
       - /app/node_modules

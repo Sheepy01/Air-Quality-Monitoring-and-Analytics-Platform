@@ -1,11 +1,15 @@
-// Paths relative to VITE_API_BASE_URL (…/api/v1). Every entry exists in backend/air/*urls.py.
 export const ENDPOINTS = {
   AUTH: {
+    SESSION: '/auth/me/',
     LOGIN: '/auth/login/',
-    REGISTER: '/auth/register/',
-    REFRESH: '/auth/refresh/',
     LOGOUT: '/auth/logout/',
-    PROFILE: '/auth/me/',
+    PASSWORD: '/auth/password/',
+    USERS: '/auth/users/',
+    user: (id: number) => `/auth/users/${id}/`,
+    resetPassword: (id: number) => `/auth/users/${id}/reset-password/`,
+  },
+  PUBLIC: {
+    SUMMARY: '/public/summary/',
   },
   ANALYTICS: {
     META: '/analytics/meta/',

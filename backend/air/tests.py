@@ -1,7 +1,11 @@
 from datetime import date, timedelta
 
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
+
+from accounts.roles import Role
 
 from .aqi_utils import calculate_aqi_from_values, calculate_overall_aqi, calculate_sub_index, BREAKPOINTS
 from .models import AirQualityData, Country, District, State, Station
@@ -65,7 +69,10 @@ class AnalyticsApiTests(TestCase):
         AirQualityData.objects.bulk_create(rows)
 
     def setUp(self):
+        cache.clear()  # analytics results are cached per URL across tests
+        # Analytics need a signed-in account (accounts app); a Ministry Viewer suffices
         self.client = APIClient()
+        self.client.force_login(get_user_model().objects.create_user("viewer", password="unused-Passw0rd!"))
 
     def get(self, path, **params):
         response = self.client.get(f"/api/v1/analytics/{path}/", params)
@@ -125,6 +132,10 @@ class AnalyticsApiTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/analytics/overview/", {"seasons": "spring"}).status_code, 400)
 
     def test_export_csv(self):
+        admin = get_user_model().objects.create_user("exporter", password="unused-Passw0rd!")
+        admin.profile.role = Role.ADMIN
+        admin.profile.save()
+        self.client.force_login(admin)
         response = self.client.get("/api/v1/analytics/export/", {"stations": str(self.s1.id)})
         self.assertEqual(response.status_code, 200)
         lines = response.content.decode("utf-8-sig").strip().splitlines()
@@ -134,6 +145,8 @@ class AnalyticsApiTests(TestCase):
 
 class ChatbotStillWorksTests(TestCase):
     def test_greeting(self):
-        response = APIClient().post("/api/v1/chat/", {"message": "hello"}, format="json")
+        client = APIClient()
+        client.force_login(get_user_model().objects.create_user("chatter", password="unused-Passw0rd!"))
+        response = client.post("/api/v1/chat/", {"message": "hello"}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Air Quality Assistant", response.json()["reply"])

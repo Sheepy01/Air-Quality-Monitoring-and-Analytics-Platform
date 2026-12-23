@@ -1,14 +1,7 @@
 import { Link } from 'react-router-dom'
 import { BrandMark } from './BrandMark'
-
-const PLATFORM_LINKS = [
-  { to: '/dashboard', label: 'Overview' },
-  { to: '/aqi', label: 'AQI Analytics' },
-  { to: '/pollutants', label: 'Pollutants' },
-  { to: '/health', label: 'Health & Exposure' },
-  { to: '/map', label: 'Map View' },
-  { to: '/export', label: 'Export Data' },
-]
+import { visibleNav } from './nav'
+import { useAuthStore } from '@/store/authStore'
 
 const REFERENCES = [
   { href: 'https://cpcb.nic.in/National-Air-Quality-Index/', label: 'CPCB National Air Quality Index' },
@@ -18,6 +11,11 @@ const REFERENCES = [
 ]
 
 export default function Footer() {
+  const user = useAuthStore((s) => s.user)
+  // Same rule as the sidebar: only pages this account can open, Django pages excluded
+  const links = visibleNav(user)
+    .flatMap((group) => group.items)
+    .filter((item) => !item.external)
   return (
     <footer className="border-t border-neutral-200/80 bg-neutral-100/60 text-sm dark:border-white/[0.06] dark:bg-[#0b0f0d]">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1.4fr_1fr]">
@@ -34,10 +32,10 @@ export default function Footer() {
         <nav aria-label="Platform">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Platform</h3>
           <ul className="mt-3 space-y-2">
-            {PLATFORM_LINKS.map((link) => (
-              <li key={link.to}>
-                <Link to={link.to} className="text-neutral-700 transition-colors hover:text-forest-700 dark:text-neutral-300 dark:hover:text-forest-300">
-                  {link.label}
+            {links.map((link) => (
+              <li key={link.href}>
+                <Link to={link.href} className="text-neutral-700 transition-colors hover:text-forest-700 dark:text-neutral-300 dark:hover:text-forest-300">
+                  {link.name}
                 </Link>
               </li>
             ))}

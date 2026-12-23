@@ -25,6 +25,9 @@ urlpatterns = [
     path("pollution-days/", pollution_days),
     path("chat/", chat_ai),
 
+    # Public headline figures (landing and sign-in pages); everything else needs an account
+    path("public/summary/", va.PublicSummaryView.as_view()),
+
     # Dashboard analytics
     path("analytics/meta/", va.MetaView.as_view()),
     path("analytics/overview/", va.OverviewView.as_view()),

@@ -7,11 +7,13 @@ works with no .env file. In production (Vercel) set at least:
 
     DJANGO_SECRET_KEY, DJANGO_DEBUG=false, DATABASE_URL,
     DJANGO_ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS / CSRF_TRUSTED_ORIGINS
+
+Authentication is Django's server-side session (httpOnly cookie) with CSRF
+protection; roles and permissions live in the `accounts` app.
 """
 
 from pathlib import Path
 import os
-from datetime import timedelta
 from urllib.parse import urlparse, unquote, parse_qs
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -54,6 +56,25 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    # vercel.app is a shared parent domain: no includeSubDomains / preload
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+
+# Sessions: server-side (database), httpOnly cookie, same-site only. A session
+# lasts one working day from sign-in; signing out deletes it immediately.
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = int(os.getenv("SESSION_HOURS", "8")) * 60 * 60
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+# The SPA reads the CSRF token from this cookie and echoes it in X-CSRFToken
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_FAILURE_VIEW = "accounts.csrf.csrf_failure"
+X_FRAME_OPTIONS = "DENY"
+
+# Sign-in lockout (accounts/services.py), counted in the database
+ACCOUNTS_LOCKOUT_FAILURES = int(os.getenv("ACCOUNTS_LOCKOUT_FAILURES", "5"))
+ACCOUNTS_LOCKOUT_IP_FAILURES = int(os.getenv("ACCOUNTS_LOCKOUT_IP_FAILURES", "20"))
+ACCOUNTS_LOCKOUT_MINUTES = int(os.getenv("ACCOUNTS_LOCKOUT_MINUTES", "15"))
 
 
 # ---------------------------------------------------------------- apps
@@ -65,6 +86,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'accounts',
     'air',
     'corsheaders',
 ]
@@ -86,7 +108,7 @@ CORS_ALLOWED_ORIGINS = env_list(
     "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 )
 
-# Lets the chat widget send the session cookie (chatbot conversation memory)
+# Session cookies are sent when the dev frontend calls the API cross-origin
 CORS_ALLOW_CREDENTIALS = True
 
 APPEND_SLASH = True
@@ -168,9 +190,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 
 # ---------------------------------------------------------------- auth
+# Passwords are stored as salted PBKDF2-SHA256 hashes (Django's default hasher)
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 10}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
@@ -199,11 +222,14 @@ CACHES = {
 # ---------------------------------------------------------------- DRF
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'accounts.authentication.SessionAuthentication',
     ),
+    # Default-deny: a view that names no permission still requires a signed-in
+    # account. Public endpoints opt out explicitly (sign-in, public summary).
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.AllowAny',
+        'accounts.permissions.CanViewAnalytics',
     ),
+    'EXCEPTION_HANDLER': 'accounts.exceptions.api_exception_handler',
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.UserRateThrottle',
         'rest_framework.throttling.AnonRateThrottle',
@@ -214,13 +240,4 @@ REST_FRAMEWORK = {
         # The analytics pages issue several read-only requests per filter change
         'analytics': '600/minute',
     }
-}
-
-SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
-    "AUTH_HEADER_TYPES": ("Bearer",),
-    "AUTH_TOKEN_CLASSES": (
-        "rest_framework_simplejwt.tokens.AccessToken",
-    ),
 }

@@ -1,6 +1,10 @@
 """
 Read-only analytics API used by the dashboard.
 
+Access: every endpoint here needs a signed-in account (accounts.permissions);
+the CSV export additionally needs the export capability. Only
+PublicSummaryView, which feeds the public landing and sign-in pages, is open.
+
 All endpoints accept the same filters (see analytics.parse_filters):
     start, end            YYYY-MM-DD
     states                comma-separated state names
@@ -12,29 +16,37 @@ import csv
 import hashlib
 
 from django.core.cache import cache
-from django.http import HttpResponse
+from django.http import HttpResponse, QueryDict
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
+
+from accounts.permissions import CanExportData, CanViewAnalytics
 
 from . import analytics
 from .models import ExportLog
 
+# Results are the same for every account, so the server keeps one copy per query
 CACHE_SECONDS = 60 * 60
-# The dataset is historical; the CDN may serve a cached copy for a day and
-# revalidate in the background. A new deployment purges the CDN cache.
-CACHE_CONTROL = "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800"
+# Signed-in responses must never sit in a shared (CDN) cache: a cached copy
+# would be served to the next caller without the permission check.
+PRIVATE_CACHE_CONTROL = "private, no-store"
+# The public summary is the same for everyone; the CDN may hold it for a day
+# and revalidate in the background. A new deployment purges the CDN cache.
+PUBLIC_CACHE_CONTROL = "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800"
 
 
-class AnalyticsThrottle(AnonRateThrottle):
+class AnalyticsThrottle(UserRateThrottle):
+    scope = "analytics"
+
+
+class PublicThrottle(AnonRateThrottle):
     scope = "analytics"
 
 
 class AnalyticsView(APIView):
-    # Public, read-only data: no JWT parsing (an expired token would 401)
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = [CanViewAnalytics]
     throttle_classes = [AnalyticsThrottle]
 
     def compute(self, filters, params):
@@ -51,7 +63,7 @@ class AnalyticsView(APIView):
                 return Response({"detail": str(error)}, status=400)
             cache.set(key, data, CACHE_SECONDS)
         response = Response(data)
-        response["Cache-Control"] = CACHE_CONTROL
+        response["Cache-Control"] = PRIVATE_CACHE_CONTROL
         return response
 
 
@@ -102,8 +114,9 @@ class InsightsView(AnalyticsView):
 
 
 class ExportView(APIView):
-    """CSV download of the filtered daily records (JWT optional, used for the export log)."""
-    permission_classes = [AllowAny]
+    """CSV download of the filtered daily records. Administrators, and Ministry
+    Viewers whose export permission an administrator has enabled."""
+    permission_classes = [CanExportData]
     throttle_classes = [AnalyticsThrottle]
 
     def get(self, request):
@@ -122,12 +135,11 @@ class ExportView(APIView):
                 "limit": analytics.EXPORT_MAX_ROWS,
             }, status=400)
 
-        if request.user and request.user.is_authenticated:
-            ExportLog.objects.create(
-                user=request.user,
-                export_type="csv",
-                filters_used={k: v for k, v in request.GET.items()},
-            )
+        ExportLog.objects.create(
+            user=request.user,
+            export_type="csv",
+            filters_used={k: v for k, v in request.GET.items()},
+        )
 
         response = HttpResponse(content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = 'attachment; filename="air-quality-export.csv"'
@@ -137,4 +149,49 @@ class ExportView(APIView):
         writer.writerow(headers)
         for row in qs.values_list(*sources).iterator(chunk_size=2000):
             writer.writerow(["" if v is None else (round(v, 3) if isinstance(v, float) else v) for v in row])
+        return response
+
+
+class PublicSummaryView(APIView):
+    """
+    Headline figures for the public landing and sign-in pages: the full record,
+    no filters. Everything else needs an account.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [PublicThrottle]
+
+    def get(self, request):
+        data = cache.get("public:summary")
+        if data is None:
+            filters = analytics.parse_filters(QueryDict())
+            meta = analytics.meta()
+            bihar = next((s for s in meta["states"] if s["name"] == "Bihar"), None)
+            ranking = analytics.stations(filters, "aqi")
+            ranked = sorted(
+                (s for s in ranking["stations"] if s["ranked"] and s["mean"] is not None),
+                key=lambda s: s["rank"],
+            )
+            pick = ("district", "short_name", "mean", "days")
+            data = {
+                "coverage": {
+                    "stations": meta["totals"]["stations"],
+                    "bihar_districts": len(bihar["districts"]) if bihar else 0,
+                    "other_states": [s["name"] for s in meta["states"] if s["name"] != "Bihar"],
+                    "pollutants": sum(1 for m in meta["metrics"] if m["key"] != "aqi"),
+                    "years": meta["years"],
+                    "date_range": meta["date_range"],
+                },
+                "overview": analytics.overview(filters),
+                "extremes": {
+                    "highest": {k: ranked[0][k] for k in pick} if ranked else None,
+                    "lowest": {k: ranked[-1][k] for k in pick} if ranked else None,
+                    "min_days_for_ranking": ranking["min_days_for_ranking"],
+                },
+                "insights": analytics.insights(filters, "aqi"),
+            }
+            cache.set("public:summary", data, CACHE_SECONDS)
+        response = Response(data)
+        response["Cache-Control"] = PUBLIC_CACHE_CONTROL
         return response

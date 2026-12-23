@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { ArrowUpRight, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { SidebarProps, NavigationItem } from '../types';
 import { BrandMark } from './BrandMark';
-import { NAV_GROUPS } from './nav';
+import { visibleNav } from './nav';
 import { useMeta } from '@/lib/analytics/hooks';
 import { useUIStore } from '@/store/uiStore';
+import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 import { EASE, gsap, prefersReducedMotion, useGSAP } from '@/lib/motion';
 
@@ -21,20 +22,47 @@ function DataNote() {
   );
 }
 
-const NavItem = ({ item, collapsed, onNavigate }: { item: NavigationItem; collapsed: boolean; onNavigate: () => void }) => (
+const IDLE_ITEM =
+  'text-neutral-600 hover:bg-neutral-100/80 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.04] dark:hover:text-neutral-100';
+const ITEM_BASE =
+  'group relative z-[1] flex items-start gap-3 rounded-xl px-3 py-2.5 outline-none transition-colors duration-fast focus-visible:ring-2 focus-visible:ring-forest-500';
+
+/** Django-served pages (data administration) leave the SPA, in a new tab */
+const ExternalNavItem = ({ item, collapsed }: { item: NavigationItem; collapsed: boolean }) => (
+  <a
+    href={item.href}
+    target="_blank"
+    rel="noopener"
+    data-nav-item
+    title={collapsed ? `${item.name} (opens in a new tab)` : undefined}
+    className={cn(ITEM_BASE, IDLE_ITEM, collapsed && 'lg:justify-center lg:px-0')}
+  >
+    <item.icon
+      className="mt-0.5 h-[18px] w-[18px] shrink-0 text-neutral-400 transition-colors duration-fast group-hover:text-neutral-600 dark:text-neutral-500 dark:group-hover:text-neutral-300"
+      aria-hidden
+    />
+    <div className={cn('min-w-0 flex-1', collapsed && 'lg:sr-only')}>
+      <p className="flex items-center gap-1 text-sm font-medium leading-tight">
+        {item.name}
+        <ArrowUpRight className="h-3.5 w-3.5 text-neutral-400" aria-hidden />
+        <span className="sr-only">(opens in a new tab)</span>
+      </p>
+      <p className="mt-0.5 truncate text-xs text-neutral-400 dark:text-neutral-500">{item.description}</p>
+    </div>
+  </a>
+);
+
+const NavItem = ({ item, collapsed, onNavigate }: { item: NavigationItem; collapsed: boolean; onNavigate: () => void }) =>
+  item.external ? (
+    <ExternalNavItem item={item} collapsed={collapsed} />
+  ) : (
   <NavLink
     to={item.href}
     onClick={onNavigate}
     data-nav-item
     title={collapsed ? item.name : undefined}
     className={({ isActive }) =>
-      cn(
-        'group relative z-[1] flex items-start gap-3 rounded-xl px-3 py-2.5 outline-none transition-colors duration-fast focus-visible:ring-2 focus-visible:ring-forest-500',
-        collapsed && 'lg:justify-center lg:px-0',
-        isActive
-          ? 'text-forest-900 dark:text-forest-50'
-          : 'text-neutral-600 hover:bg-neutral-100/80 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.04] dark:hover:text-neutral-100'
-      )
+      cn(ITEM_BASE, collapsed && 'lg:justify-center lg:px-0', isActive ? 'text-forest-900 dark:text-forest-50' : IDLE_ITEM)
     }
   >
     {({ isActive }) => (
@@ -60,6 +88,8 @@ const NavItem = ({ item, collapsed, onNavigate }: { item: NavigationItem; collap
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const collapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggleCollapsed = useUIStore((s) => s.toggleSidebarCollapsed);
+  const user = useAuthStore((s) => s.user);
+  const groups = visibleNav(user);
   const { pathname } = useLocation();
   const asideRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -154,7 +184,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             >
               <span className="absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-r-full bg-forest-600 dark:bg-forest-300" />
             </span>
-            {NAV_GROUPS.map((group, gi) => (
+            {groups.map((group, gi) => (
               <div key={group.label} className={gi ? 'mt-6' : undefined}>
                 <p
                   data-nav-label

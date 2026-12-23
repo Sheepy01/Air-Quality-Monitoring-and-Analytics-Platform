@@ -244,3 +244,25 @@ export interface Insights {
   episodes: { start: string; end: string; days: number; peak: number; mean: number }[]
   note?: string
 }
+
+// /api/v1/public/summary/: the only analytics available without an account
+export interface StationExtreme {
+  district: string
+  short_name: string
+  mean: number | null
+  days: number
+}
+
+export interface PublicSummary {
+  coverage: {
+    stations: number
+    bihar_districts: number
+    other_states: string[]
+    pollutants: number
+    years: number[]
+    date_range: { min: string | null; max: string | null }
+  }
+  overview: Overview
+  extremes: { highest: StationExtreme | null; lowest: StationExtreme | null; min_days_for_ranking: number }
+  insights: Insights
+}

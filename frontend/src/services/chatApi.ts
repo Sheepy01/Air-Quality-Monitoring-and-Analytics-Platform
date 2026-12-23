@@ -1,19 +1,7 @@
 import axios from 'axios'
-import { APP_CONFIG } from '@/app/config'
+import { api, apiErrorCode } from './api'
 import { ENDPOINTS } from './endpoints'
 import type { ChatErrorKind, ChatResponse } from '@/components/types/chat'
-
-// Separate from the shared `api` instance on purpose: that one logs the user
-// out on any 401, and it attaches the JWT, which DRF rejects when expired even
-// on this public endpoint.
-const chatClient = axios.create({
-  baseURL: APP_CONFIG.apiUrl,
-  timeout: 20000,
-  withCredentials: true, // sends the Django session cookie (conversation memory)
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
 
 export class ChatApiError extends Error {
   kind: ChatErrorKind
@@ -25,9 +13,14 @@ export class ChatApiError extends Error {
   }
 }
 
+/**
+ * AirBot is available to signed-in users the administrator has enabled it for.
+ * It uses the shared client, so the session cookie and CSRF header go with it
+ * and an expired session signs the app out like any other call.
+ */
 export async function sendChatMessage(message: string): Promise<ChatResponse> {
   try {
-    const { data } = await chatClient.post<ChatResponse>(ENDPOINTS.CHAT.MESSAGE, { message })
+    const { data } = await api.post<ChatResponse>(ENDPOINTS.CHAT.MESSAGE, { message }, { timeout: 30000 })
     if (typeof data?.reply !== 'string') {
       throw new ChatApiError('server')
     }
@@ -35,9 +28,15 @@ export async function sendChatMessage(message: string): Promise<ChatResponse> {
   } catch (error) {
     if (error instanceof ChatApiError) throw error
     if (axios.isAxiosError(error) && error.response) {
-      throw new ChatApiError(error.response.status === 429 ? 'rate_limit' : 'server')
+      const status = error.response.status
+      if (status === 429) throw new ChatApiError('rate_limit')
+      if (status === 401) throw new ChatApiError('expired')
+      if (status === 403) {
+        throw new ChatApiError((await apiErrorCode(error)) === 'password_change_required' ? 'expired' : 'forbidden')
+      }
+      throw new ChatApiError('server')
     }
-    // No response at all: backend down, CORS failure or timeout
+    // No response at all: backend down or timeout
     throw new ChatApiError('network')
   }
 }

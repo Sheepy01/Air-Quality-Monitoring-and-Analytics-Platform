@@ -13,4 +13,7 @@ export const ROUTES = {
   HEALTH: '/health',
   MAP: '/map',
   EXPORT: '/export',
+  USERS: '/users',
+  ACCOUNT: '/account',
+  LOGIN: '/login',
 } as const

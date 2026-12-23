@@ -15,4 +15,4 @@ export interface ChatResponse {
   data?: Record<string, number>
 }
 
-export type ChatErrorKind = 'network' | 'rate_limit' | 'server'
+export type ChatErrorKind = 'network' | 'rate_limit' | 'server' | 'forbidden' | 'expired'
