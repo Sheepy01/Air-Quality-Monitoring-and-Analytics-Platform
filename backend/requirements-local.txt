@@ -1,0 +1,15 @@
+# Local docker-compose stack: runtime deps plus the MySQL driver and data-import tooling
+-r requirements.txt
+cffi==2.0.0
+cryptography==46.0.5
+et_xmlfile==2.0.0
+mysqlclient==2.2.8
+openpyxl==3.1.5
+pandas==3.0.0
+pycparser==3.0
+PyMySQL==1.1.2
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.2
+redis==7.2.1
+django-redis==6.0.0
+six==1.17.0

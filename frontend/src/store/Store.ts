@@ -10,7 +10,7 @@ interface AuthState {
     role: 'user' | 'admin'
   } | null
   isAuthenticated: boolean
-  login: (tokens: { access: string; refresh: string }, user: any) => void
+  login: (tokens: { access: string; refresh: string }, user: AuthState['user']) => void
   logout: () => void
   setTokens: (access: string, refresh: string) => void
 }

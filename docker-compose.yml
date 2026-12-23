@@ -4,7 +4,7 @@ services:
     image: mysql:8.0
     container_name: air_mysql
     environment:
-      MYSQL_ROOT_PASSWORD: Sheepy01@Mysql
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env (see .env.example)}
       MYSQL_DATABASE: air_quality_db
     ports:
       - "3307:3306"
@@ -22,14 +22,15 @@ services:
     container_name: air_backend
     command: >
       sh -c "
-      echo 'Waiting for MySQL...' &&
-      until nc -z mysql 3306; do
-        sleep 2;
+      until python manage.py migrate; do
+        echo 'Waiting for MySQL...';
+        sleep 3;
       done &&
-      echo 'MySQL is up!' &&
-      python manage.py migrate &&
       python manage.py runserver 0.0.0.0:8000
       "
+    environment:
+      DB_HOST: mysql
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - ./backend:/app
       - ./data:/app/data

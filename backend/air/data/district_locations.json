@@ -1,0 +1,144 @@
+{
+  "_source": "OpenStreetMap Nominatim (geocoded Dec 2026), (c) OpenStreetMap contributors, ODbL. Coordinates are the town/city each station is in, not the exact station site, which the CPCB export does not include.",
+  "districts": {
+    "Araria": {
+      "latitude": 26.13465,
+      "longitude": 87.46541,
+      "osm_id": "node/2164588470",
+      "osm_name": "Araria, Araria District, Bihar, 854311, India"
+    },
+    "Arrah": {
+      "latitude": 25.56032,
+      "longitude": 84.66321,
+      "osm_id": "node/245735560",
+      "osm_name": "Arrah, Bhojpur, Bihar, 802301, India"
+    },
+    "Aurangabad": {
+      "latitude": 24.75367,
+      "longitude": 84.37467,
+      "osm_id": "way/119170136",
+      "osm_name": "Aurangabad, Bihar, 824123, India"
+    },
+    "Aurangabad (MH)": {
+      "latitude": 19.87726,
+      "longitude": 75.33902,
+      "osm_id": "node/245686245",
+      "osm_name": "Chhatrapati Sambhajinagar, Maharashtra, 431002, India"
+    },
+    "Bettiah": {
+      "latitude": 26.8023,
+      "longitude": 84.5074,
+      "osm_id": "node/245753200",
+      "osm_name": "Bettiah, West Champaran, Bihar, 845438, India"
+    },
+    "Bhagalpur": {
+      "latitude": 25.24948,
+      "longitude": 86.98281,
+      "osm_id": "node/245731197",
+      "osm_name": "Bhagalpur, Jagdishpur, Bhagalpur, Bihar, 812001, India"
+    },
+    "Bihar Sarif": {
+      "latitude": 25.19386,
+      "longitude": 85.52086,
+      "osm_id": "node/245730395",
+      "osm_name": "Bihar Sharif, Bihar, Nalanda, Bihar, 803101, India"
+    },
+    "Chappra": {
+      "latitude": 25.77841,
+      "longitude": 84.75145,
+      "osm_id": "node/245738416",
+      "osm_name": "Chhapra, Chapra, Saran, Bihar, 841300, India"
+    },
+    "Darbhanga": {
+      "latitude": 26.157,
+      "longitude": 85.89951,
+      "osm_id": "node/760197793",
+      "osm_name": "Darbhanga, Bihar, 846004, India"
+    },
+    "Gaya": {
+      "latitude": 24.79644,
+      "longitude": 85.00796,
+      "osm_id": "node/245726282",
+      "osm_name": "Gaya, Gaya Town C.D.Block, Gaya, Bihar, 823001, India"
+    },
+    "Hajipur": {
+      "latitude": 25.69057,
+      "longitude": 85.20904,
+      "osm_id": "node/567133590",
+      "osm_name": "Hajipur, Vaishali, Bihar, 844101, India"
+    },
+    "Katihar": {
+      "latitude": 25.54338,
+      "longitude": 87.56904,
+      "osm_id": "node/1313338377",
+      "osm_name": "Katihar, Bihar, 854105, India"
+    },
+    "Kishanganj": {
+      "latitude": 26.10142,
+      "longitude": 87.95078,
+      "osm_id": "node/1313338378",
+      "osm_name": "Kishanganj, Bihar, 855108, India"
+    },
+    "Manguraha": null,
+    "Motihari": {
+      "latitude": 26.65069,
+      "longitude": 84.91147,
+      "osm_id": "way/22826540",
+      "osm_name": "Motihari, East Champaran, Bihar, 845401, India"
+    },
+    "Munger": {
+      "latitude": 25.37735,
+      "longitude": 86.4731,
+      "osm_id": "node/1677413832",
+      "osm_name": "Munger, Bihar, 811201, India"
+    },
+    "Muzaffarpur": {
+      "latitude": 26.11829,
+      "longitude": 85.38579,
+      "osm_id": "node/566622644",
+      "osm_name": "Muzaffarpur, Musahri, Muzaffarpur, Bihar, 842001, India"
+    },
+    "Patna": {
+      "latitude": 25.60932,
+      "longitude": 85.12353,
+      "osm_id": "relation/21860173",
+      "osm_name": "Patna, Patna Rural, Patna, Bihar, India"
+    },
+    "Purnia": {
+      "latitude": 25.77733,
+      "longitude": 87.47312,
+      "osm_id": "node/245738523",
+      "osm_name": "Purnia, Purnia East, Purnia, Bihar, 854301, India"
+    },
+    "Rajgir": {
+      "latitude": 25.03,
+      "longitude": 85.42074,
+      "osm_id": "way/335736609",
+      "osm_name": "Rajgir, Nalanda, Bihar, India"
+    },
+    "Saharsa": {
+      "latitude": 25.8759,
+      "longitude": 86.59267,
+      "osm_id": "node/245739393",
+      "osm_name": "Saharsa, Kahara, Saharsa, Bihar, 852201, India"
+    },
+    "Samastipur": {
+      "latitude": 25.85968,
+      "longitude": 85.7839,
+      "osm_id": "node/245739285",
+      "osm_name": "Samastipur, Bihar, 848101, India"
+    },
+    "Sasaram": {
+      "latitude": 24.95097,
+      "longitude": 84.01487,
+      "osm_id": "node/245727752",
+      "osm_name": "Sasaram, Rohtas, Bihar, 821115, India"
+    },
+    "Siwan": {
+      "latitude": 26.21846,
+      "longitude": 84.35851,
+      "osm_id": "node/888238383",
+      "osm_name": "Siwan, Bihar, 841226, India"
+    }
+  }
+}

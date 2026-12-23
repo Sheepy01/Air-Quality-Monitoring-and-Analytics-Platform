@@ -1,24 +1,38 @@
-import { Outlet } from 'react-router-dom'
-import { Navbar } from './Navbar'
-import { Sidebar } from './Sidebar'
-import { Footer } from './Footer'
-import { useUIStore } from '@/store/uiStore'
+import React, { Suspense, useState } from 'react';
+import { Outlet } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
+import Navbar from './Navbar';
+import Sidebar from './Sidebar';
+import Footer from './Footer';
 
-export function MainLayout() {
-  const { sidebarOpen } = useUIStore()
-  
+const MainLayout: React.FC = () => {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <div className="flex flex-1">
-        <Sidebar />
-        <main className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-20'}`}>
-          <div className="container mx-auto p-6">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
+      <Navbar toggleSidebar={() => setSidebarOpen((open) => !open)} />
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
+      <main className="pt-16 lg:pl-64">
+        {/* pb-28 keeps the last controls clear of the floating chat launcher */}
+        <div className="mx-auto max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+          <Suspense
+            fallback={
+              <div className="flex h-[50vh] items-center justify-center gap-2 text-sm text-neutral-500">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
+              </div>
+            }
+          >
             <Outlet />
-          </div>
-        </main>
+          </Suspense>
+        </div>
+      </main>
+
+      <div className="lg:pl-64">
+        <Footer />
       </div>
-      <Footer />
     </div>
-  )
-}
+  );
+};
+
+export default MainLayout;

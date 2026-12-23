@@ -6,7 +6,8 @@ from air.aqi_utils import calculate_aqi_from_values
 
 
 # ================= PATH =================
-BASE_PATH = r"D:\ADRI\DATA\Air_Quality_Monitoring_Data"
+# AIR_DATA_PATH overrides the default, e.g. /app/data/Air_Quality_Monitoring_Data in Docker
+BASE_PATH = os.getenv("AIR_DATA_PATH", r"D:\ADRI\DATA\Air_Quality_Monitoring_Data")
 
 
 # ================= FLEXIBLE COLUMN FINDER =================
@@ -78,9 +79,18 @@ class Command(BaseCommand):
                 if not os.path.isdir(station_path):
                     continue
 
+                # "- MPCB" = Maharashtra Pollution Control Board: these stations
+                # are in Aurangabad, Maharashtra, not Aurangabad, Bihar
+                station_district = district
+                if station_name.rstrip().endswith("- MPCB"):
+                    mh_state, _ = State.objects.get_or_create(name="Maharashtra", country=country)
+                    station_district, _ = District.objects.get_or_create(
+                        name=f"{district_name} (MH)", state=mh_state
+                    )
+
                 station, _ = Station.objects.get_or_create(
                     name=station_name,
-                    district=district
+                    defaults={"district": station_district},
                 )
 
                 # -------- FILE LOOP --------
@@ -117,6 +127,9 @@ class Command(BaseCommand):
                             o3 = get_col(row, "ozone", "o3")
                             co = get_col(row, "co")
                             nh3 = get_col(row, "nh3")
+                            temperature = row.get("AT (°C)")
+                            humidity = row.get("RH (%)")
+                            wind_speed = row.get("WS (m/s)")
 
                             aqi, category, color, dominant = calculate_aqi_from_values(
                                 pm25=pm25,
@@ -144,6 +157,10 @@ class Command(BaseCommand):
                                     "nh3": nh3,
                                     "aqi": aqi,
                                     "aqi_category": category,
+                                    "aqi_color": color,
+                                    "temperature": None if pd.isna(temperature) else temperature,
+                                    "humidity": None if pd.isna(humidity) else humidity,
+                                    "wind_speed": None if pd.isna(wind_speed) else wind_speed,
                                     "dominant_pollutant": dominant,
                                 }
                             )

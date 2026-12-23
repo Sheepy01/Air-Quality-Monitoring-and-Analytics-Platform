@@ -1,0 +1,21 @@
+# Secrets: never commit environment files (examples are fine)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local Python virtual environment
+airquality/
+
+# Vercel CLI project link and local build output
+.vercel/
+
+# Build artefacts
+*.tsbuildinfo
+
+.vercel
+.env*
+!.env.example
+!**/.env.example

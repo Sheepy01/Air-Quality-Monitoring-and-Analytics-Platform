@@ -1,12 +1,79 @@
-export function Footer() {
+import { Link } from 'react-router-dom'
+import { BrandMark } from './BrandMark'
+
+const PLATFORM_LINKS = [
+  { to: '/dashboard', label: 'Overview' },
+  { to: '/aqi', label: 'AQI Analytics' },
+  { to: '/pollutants', label: 'Pollutants' },
+  { to: '/health', label: 'Health & Exposure' },
+  { to: '/map', label: 'Map View' },
+  { to: '/export', label: 'Export Data' },
+]
+
+const REFERENCES = [
+  { href: 'https://cpcb.nic.in/National-Air-Quality-Index/', label: 'CPCB National Air Quality Index' },
+  { href: 'https://cpcb.nic.in/air-quality-standard/', label: 'NAAQS 2009 (CPCB)' },
+  { href: 'https://www.who.int/publications/i/item/9789240034228', label: 'WHO Air Quality Guidelines 2021' },
+  { href: 'https://www.openstreetmap.org/copyright', label: 'Map data © OpenStreetMap' },
+]
+
+export default function Footer() {
   return (
-    <footer className="border-t py-6 bg-background">
-      <div className="container flex flex-col items-center justify-between gap-4 md:flex-row">
-        <p className="text-sm text-muted-foreground">
-          © 2024 Air Quality Research Platform - Bihar. All rights reserved.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Version {import.meta.env.VITE_APP_VERSION}
+    <footer className="border-t border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-800 dark:bg-neutral-900/60">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1.4fr_1fr]">
+        <div>
+          <div className="flex items-center gap-2">
+            <BrandMark className="h-7 w-7" />
+            <span className="font-semibold text-neutral-900 dark:text-neutral-100">Bihar Air Quality</span>
+          </div>
+          <p className="mt-3 leading-relaxed text-neutral-600 dark:text-neutral-400">
+            Research and analytics on measured air quality for policy, research and public awareness.
+          </p>
+        </div>
+
+        <nav aria-label="Platform">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Platform</h3>
+          <ul className="mt-3 space-y-2">
+            {PLATFORM_LINKS.map((link) => (
+              <li key={link.to}>
+                <Link to={link.to} className="text-neutral-700 hover:text-emerald-700 dark:text-neutral-300 dark:hover:text-emerald-400">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="References">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">References</h3>
+          <ul className="mt-3 space-y-2">
+            {REFERENCES.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-neutral-700 hover:text-emerald-700 dark:text-neutral-300 dark:hover:text-emerald-400"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Contact</h3>
+          <address className="mt-3 not-italic leading-relaxed text-neutral-700 dark:text-neutral-300">
+            ADRI-CSEC
+            <br />
+            Patna, Bihar
+          </address>
+        </div>
+      </div>
+      <div className="border-t border-neutral-200 dark:border-neutral-800">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-neutral-500 sm:px-6 dark:text-neutral-400">
+          © {new Date().getFullYear()} Bihar Air Quality, ADRI-CSEC. Historical monitoring data; not a real-time alert service.
         </p>
       </div>
     </footer>

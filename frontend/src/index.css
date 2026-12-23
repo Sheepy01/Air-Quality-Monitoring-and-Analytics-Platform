@@ -65,6 +65,17 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* @apply antialased; */
+  }
+}
+
+@layer components {
+  .glass-effect {
+    @apply bg-white bg-opacity-10 backdrop-blur-lg;
+  }
+  
+  .hover-lift {
+    @apply transition-transform duration-200 hover:-translate-y-1;
   }
 }
 
@@ -93,4 +104,53 @@
 
 .animate-float-slow {
   animation: float-slow 10s ease-in-out infinite;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-gray-100 dark:bg-gray-800;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-400 dark:bg-gray-600 rounded;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-500 dark:bg-gray-500;
+}
+/* AirBot launcher: streamlines drift while hovered (pathLength=1 on each path) */
+.airbot-flow path {
+  stroke-dasharray: 0.78 0.22;
+  animation: airbot-flow 1.4s linear infinite;
+}
+
+@keyframes airbot-flow {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .airbot-flow path {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
+/* Leaflet tooltips follow the app's type */
+.leaflet-container {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Basemap: muted so data colours stand out; dark mode inverts the light tiles */
+.aq-map .leaflet-tile-pane {
+  filter: grayscale(0.9) brightness(1.04) contrast(0.92);
+}
+.aq-map-dark .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(0.82) contrast(0.88);
 }

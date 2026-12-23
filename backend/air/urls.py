@@ -11,6 +11,7 @@ from .views import (
     pollution_days,
     chat_ai  
 )
+from . import views_analytics as va
 
 urlpatterns = [
     path("dashboard/", dashboard_summary),
@@ -23,4 +24,15 @@ urlpatterns = [
     path("filters/", filter_options),
     path("pollution-days/", pollution_days),
     path("chat/", chat_ai),
+
+    # Dashboard analytics
+    path("analytics/meta/", va.MetaView.as_view()),
+    path("analytics/overview/", va.OverviewView.as_view()),
+    path("analytics/trend/", va.TrendView.as_view()),
+    path("analytics/stations/", va.StationsView.as_view()),
+    path("analytics/heatmaps/", va.HeatmapsView.as_view()),
+    path("analytics/distribution/", va.DistributionView.as_view()),
+    path("analytics/correlation/", va.CorrelationView.as_view()),
+    path("analytics/insights/", va.InsightsView.as_view()),
+    path("analytics/export/", va.ExportView.as_view()),
 ]

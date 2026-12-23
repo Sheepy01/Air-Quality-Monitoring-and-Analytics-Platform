@@ -1,0 +1,22 @@
+# Never upload local secrets, environments or raw data to Vercel
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+airquality/
+**/venv/
+**/.venv/
+**/node_modules/
+**/__pycache__/
+**/*.pyc
+data/
+backend/data/
+backend/staticfiles/
+frontend/dist/
+*.tsbuildinfo
+.vscode/
+CHATBOT_UI_PROMPT.md
+docker-compose.yml
+**/Dockerfile

@@ -1,33 +1,24 @@
+// Paths relative to VITE_API_BASE_URL (…/api/v1). Every entry exists in backend/air/*urls.py.
 export const ENDPOINTS = {
   AUTH: {
-    LOGIN: '/auth/login',
-    REGISTER: '/auth/register',
-    REFRESH: '/auth/refresh',
-    LOGOUT: '/auth/logout',
-    PROFILE: '/auth/profile',
+    LOGIN: '/auth/login/',
+    REGISTER: '/auth/register/',
+    REFRESH: '/auth/refresh/',
+    LOGOUT: '/auth/logout/',
+    PROFILE: '/auth/me/',
   },
-  AQI: {
-    SUMMARY: '/aqi/summary',
-    TIMESERIES: '/aqi/timeseries',
-    DISTRICTS: '/aqi/districts',
-    RANKING: '/aqi/ranking',
-  },
-  POLLUTANTS: {
-    DATA: '/pollutants/data',
-    COMPARISON: '/pollutants/comparison',
-    TRENDS: '/pollutants/trends',
-  },
-  HEALTH: {
-    RISK_SCORES: '/health/risk-scores',
-    ADVISORIES: '/health/advisories',
-    EXPOSURE: '/health/exposure',
-  },
-  REPORTS: {
-    EXCEL: '/reports/excel',
-    PDF: '/reports/pdf',
+  ANALYTICS: {
+    META: '/analytics/meta/',
+    OVERVIEW: '/analytics/overview/',
+    TREND: '/analytics/trend/',
+    STATIONS: '/analytics/stations/',
+    HEATMAPS: '/analytics/heatmaps/',
+    DISTRIBUTION: '/analytics/distribution/',
+    CORRELATION: '/analytics/correlation/',
+    INSIGHTS: '/analytics/insights/',
+    EXPORT: '/analytics/export/',
   },
   CHAT: {
-    MESSAGE: '/chat/message',
-    HISTORY: '/chat/history',
+    MESSAGE: '/chat/',
   },
 } as const

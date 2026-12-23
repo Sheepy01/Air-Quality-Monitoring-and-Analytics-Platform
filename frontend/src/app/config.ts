@@ -1,7 +1,8 @@
 export const APP_CONFIG = {
   name: import.meta.env.VITE_APP_NAME || 'Air Quality Platform',
   version: import.meta.env.VITE_APP_VERSION || '1.0.0',
-  apiUrl: import.meta.env.VITE_API_BASE_URL,
+  // Same-origin API by default (Vercel serves Django at /api/v1); .env overrides it for local dev
+  apiUrl: import.meta.env.VITE_API_BASE_URL || '/api/v1',
 } as const
 
 export const ROUTES = {
@@ -11,6 +12,5 @@ export const ROUTES = {
   POLLUTANTS: '/pollutants',
   HEALTH: '/health',
   MAP: '/map',
-  ADMIN: '/admin',
   EXPORT: '/export',
 } as const

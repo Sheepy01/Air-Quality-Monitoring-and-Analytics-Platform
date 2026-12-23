@@ -1,5 +1,6 @@
 // src/components/auth/RegisterForm.tsx
 import { useState } from 'react'
+import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -38,7 +39,7 @@ export function RegisterForm() {
     setError(null)
     
     try {
-      await api.post('/auth/register', {
+      await api.post('/auth/register/', {
         username: data.username,
         email: data.email,
         password: data.password,
@@ -48,8 +49,14 @@ export function RegisterForm() {
       setTimeout(() => {
         navigate('/login')
       }, 2000)
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.')
+    } catch (err) {
+      const data = axios.isAxiosError(err) ? (err.response?.data as Record<string, unknown> | undefined) : undefined
+      if (data && typeof data === 'object' && Object.keys(data).length) {
+        const firstError = Object.values(data)[0]
+        setError(String(Array.isArray(firstError) ? firstError[0] : firstError))
+      } else {
+        setError("Registration failed")
+      }
     } finally {
       setIsLoading(false)
     }

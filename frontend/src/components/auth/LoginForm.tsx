@@ -1,5 +1,6 @@
 // src/components/auth/LoginForm.tsx
 import { useState } from 'react'
+import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -41,7 +42,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     setError(null)
     
     try {
-      const response = await api.post('/auth/login', {
+      const response = await api.post('/auth/login/', {
         username: data.username,
         password: data.password,
       })
@@ -51,8 +52,9 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       
       onSuccess?.()
       navigate('/dashboard', { replace: true })
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Invalid username or password')
+    } catch (err) {
+      const data = axios.isAxiosError(err) ? (err.response?.data as { detail?: string; message?: string } | undefined) : undefined
+      setError(data?.detail || data?.message || 'Invalid username or password')
     } finally {
       setIsLoading(false)
     }

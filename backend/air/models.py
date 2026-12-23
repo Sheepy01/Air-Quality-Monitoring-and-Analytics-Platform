@@ -29,6 +29,12 @@ class District(models.Model):
     area_km2 = models.FloatField(null=True, blank=True)
     density = models.FloatField(null=True, blank=True)
 
+    # Town/city centre the district's stations are in (OpenStreetMap). The CPCB
+    # export has no station coordinates, so this is town-level, not site-level.
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    location_source = models.CharField(max_length=200, null=True, blank=True)
+
     def __str__(self):
         return self.name
 
@@ -56,6 +62,11 @@ class AirQualityData(models.Model):
     o3 = models.FloatField(null=True, blank=True)
     co = models.FloatField(null=True, blank=True)
     nh3 = models.FloatField(null=True, blank=True)
+
+    # Meteorology recorded by the same station (daily means)
+    temperature = models.FloatField(null=True, blank=True)   # AT, °C
+    humidity = models.FloatField(null=True, blank=True)      # RH, %
+    wind_speed = models.FloatField(null=True, blank=True)    # WS, m/s
 
     aqi = models.FloatField(null=True, blank=True)
     aqi_category = models.CharField(max_length=50, null=True, blank=True)
