@@ -116,9 +116,9 @@ export function MapPage() {
       <FilterBar />
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="relative overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900" aria-label="Map of monitoring locations">
+        <section data-reveal className="surface relative overflow-hidden" aria-label="Map of monitoring locations">
           <div className={cn('aq-map h-[560px] transition-opacity', dark && 'aq-map-dark', stations.refreshing && 'opacity-70')}>
-            <MapContainer center={[25.8, 85.6]} zoom={7} scrollWheelZoom className="h-full w-full" style={{ background: dark ? '#1f1f1f' : '#eef0f2' }}>
+            <MapContainer center={[25.8, 85.6]} zoom={7} scrollWheelZoom className="h-full w-full" style={{ background: dark ? '#151a18' : '#ecebe6' }}>
               <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
               <FitBounds bounds={bounds} version={focus.map((d) => d.district_id).join(',')} />
               <FlyTo target={flyTarget} />
@@ -130,7 +130,7 @@ export function MapPage() {
                   pathOptions={{
                     fillColor: color(d.mean),
                     fillOpacity: 0.9,
-                    color: d.hotspot ? (dark ? '#fecaca' : '#7f1d1d') : dark ? '#171717' : '#ffffff',
+                    color: d.hotspot ? (dark ? '#fecaca' : '#7f1d1d') : dark ? '#161b19' : '#ffffff',
                     weight: d.hotspot ? 3 : 2,
                   }}
                   eventHandlers={{ click: () => setSelected(d.district_id) }}
@@ -150,7 +150,7 @@ export function MapPage() {
             </MapContainer>
           </div>
 
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] max-w-[calc(100%-1.5rem)] rounded-lg border border-neutral-200 bg-white/95 px-3 py-2 text-[11px] shadow-sm dark:border-neutral-700 dark:bg-neutral-900/95">
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] max-w-[calc(100%-1.5rem)] rounded-xl border border-neutral-200/80 bg-white/90 px-3 py-2 text-[11px] shadow-card backdrop-blur-sm dark:border-white/[0.08] dark:bg-neutral-900/85">
             <p className="mb-1 font-semibold text-neutral-700 dark:text-neutral-200">
               Mean {label}
               {metric !== 'aqi' && <span className="font-normal text-neutral-500"> ({METRIC_UNIT[metric]})</span>}
@@ -176,7 +176,7 @@ export function MapPage() {
           )}
         </section>
 
-        <aside className="rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900" aria-label="Location details">
+        <aside data-reveal className="surface overflow-hidden" aria-label="Location details">
           {selectedDistrict ? (
             <DistrictPanel
               district={selectedDistrict}
@@ -355,7 +355,7 @@ function DistrictPanel({
           type="button"
           onClick={onFilter}
           disabled={alreadyFiltered}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500 dark:disabled:bg-neutral-800"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-forest-600 py-2 text-sm font-medium text-white hover:bg-forest-700 disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500 dark:disabled:bg-neutral-800"
         >
           {alreadyFiltered ? <Crosshair className="h-4 w-4" aria-hidden /> : <Filter className="h-4 w-4" aria-hidden />}
           {alreadyFiltered ? 'All pages show this location' : `Show only ${district.district} on every page`}

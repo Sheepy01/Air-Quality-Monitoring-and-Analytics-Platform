@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowRight, CalendarCheck2, Cloud, CloudFog, RadioTower } from 'lucide-react'
 import { useAnalytics } from '@/lib/analytics/useAnalytics'
 import {
+  CATEGORY_COLOR,
   CATEGORY_ORDER,
   METRIC_LABEL,
   METRIC_UNIT,
@@ -26,7 +27,7 @@ import { FilterBar } from '@/components/analytics/FilterBar'
 import { InsightsPanel, PageHeader, ScopeLine } from '@/components/analytics/PageParts'
 import { CategoryBadge, StatTile } from '@/components/analytics/StatTile'
 import { DataTable } from '@/components/analytics/DataTable'
-import { categoryShareOption, lineOption, rankingOption, referencesFor } from '@/components/analytics/charts'
+import { categoryShareOption, lineOption, rankingOption, referencesFor, tip } from '@/components/analytics/charts'
 import { useFilterQuery, useIsDark } from '@/lib/analytics/hooks'
 
 export function DashboardPage() {
@@ -54,7 +55,8 @@ export function DashboardPage() {
       digits: metric === 'co' ? 2 : 1,
       references: referencesFor(metric),
       area: true,
-      tooltipExtra: (i) => `<div style="opacity:.7">${fmtInt(periods[i].n)} station-days · ${periods[i].stations} stations</div>`,
+      aqi: metric === 'aqi',
+      tooltipExtra: (i) => `${fmtInt(periods[i].n)} station-days · ${periods[i].stations} stations`,
     })
   }, [trend.data, dark, metric, label, unit, color])
 
@@ -72,7 +74,8 @@ export function DashboardPage() {
         references: referencesFor(metric).map((r) => ({ ...r, label: r.label.split(' ')[0] })),
         tooltip: (i) => {
           const s = ranked[i]
-          return `<b>${s.short_name}</b><br/>${s.district}, ${s.state}<br/>Mean ${label}: <b>${withUnit(s.mean, metric)}</b><br/>${fmtInt(s.days)} days measured${s.hotspot ? '<br/><b>Hotspot</b> (top quartile)' : ''}`
+          const value = `${fmt(s.mean, metric === 'aqi' ? 0 : metric === 'co' ? 2 : 1)}${unit ? `<span class="aqt-u">${unit}</span>` : ''}`
+          return `${tip.head(s.short_name, `${s.district}, ${s.state}`)}${tip.row(`Mean ${label}`, value, s.hotspot ? color : undefined, metric === 'aqi' ? tip.aqi(s.mean) : '')}${tip.note(`${fmtInt(s.days)} days measured${s.hotspot ? ' · <b>Hotspot</b> (top quartile)' : ''}`)}`
         },
       }),
     [ranked, dark, color, unit, metric, label]
@@ -103,6 +106,8 @@ export function DashboardPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <StatTile
             label="Mean AQI"
+            icon={Activity}
+            accent={categoryOf(aqi?.mean) ? CATEGORY_COLOR[categoryOf(aqi?.mean)!] : null}
             loading={loading}
             value={fmt(aqi?.mean, 0)}
             detail={
@@ -113,12 +118,14 @@ export function DashboardPage() {
           />
           <StatTile
             label="Poor or worse"
+            icon={AlertTriangle}
             loading={loading}
             value={fmtPct(aqi?.exceed_pct)}
             detail={`${fmtInt(aqi?.exceed_days)} of ${fmtInt(aqi?.n)} station-days with AQI > 200`}
           />
           <StatTile
             label="Mean PM2.5"
+            icon={CloudFog}
             loading={loading}
             value={fmt(pm25?.mean)}
             unit="µg/m³"
@@ -126,6 +133,7 @@ export function DashboardPage() {
           />
           <StatTile
             label="Mean PM10"
+            icon={Cloud}
             loading={loading}
             value={fmt(pm10?.mean)}
             unit="µg/m³"
@@ -133,12 +141,14 @@ export function DashboardPage() {
           />
           <StatTile
             label="Stations reporting"
+            icon={RadioTower}
             loading={loading}
-            value={o?.counts.stations_reporting ?? '—'}
+            value={o ? String(o.counts.stations_reporting) : '—'}
             detail={o ? `${fmtDate(o.counts.first_date)} – ${fmtDate(o.counts.last_date)}` : undefined}
           />
           <StatTile
             label="Data completeness"
+            icon={CalendarCheck2}
             loading={loading}
             value={fmtPct(o?.counts.completeness_pct, 0)}
             detail={`${fmtInt(o?.counts.days_with_data)} of ${fmtInt(o?.counts.station_days)} station-days measured`}
@@ -190,14 +200,14 @@ export function DashboardPage() {
             }}
           >
             <EChart option={shareChart} height={110} ariaLabel="Stacked bar of AQI category shares" />
-            <div className="mt-3 border-t border-neutral-100 px-2 pt-3 dark:border-neutral-800">
+            <div className="mt-3 border-t border-neutral-100 px-2 pt-3 dark:border-white/[0.06]">
               <p className="mb-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">Pollutant setting the AQI</p>
               <ul className="space-y-1.5">
                 {(o?.dominant_pollutants ?? []).slice(0, 5).map((d) => (
                   <li key={d.pollutant} className="flex items-center gap-2 text-[13px]">
                     <span className="w-12 shrink-0 text-neutral-700 dark:text-neutral-200">{pollutantName(d.pollutant)}</span>
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                      <span className="block h-full rounded-full" style={{ width: `${d.share ?? 0}%`, background: metricColor(d.pollutant, dark) }} />
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/[0.06]">
+                      <span className="aq-bar block h-full rounded-full" style={{ width: `${d.share ?? 0}%`, background: metricColor(d.pollutant, dark) }} />
                     </span>
                     <span className="w-12 shrink-0 text-right tabular-nums text-neutral-600 dark:text-neutral-300">{fmtPct(d.share, 0)}</span>
                   </li>
@@ -222,8 +232,8 @@ export function DashboardPage() {
             empty={stations.data && !ranked.length ? `No station has enough ${label} measurements to rank.` : null}
             bodyHeight={Math.max(240, ranked.length * 22 + 24)}
             actions={
-              <Link to="/map" className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40">
-                Map <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              <Link to="/map" className="group inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-forest-700 transition-colors hover:bg-forest-50 dark:text-forest-300 dark:hover:bg-forest-950/40">
+                Map <ArrowRight className="h-3.5 w-3.5 transition-transform duration-base ease-out group-hover:translate-x-0.5" aria-hidden />
               </Link>
             }
             table={{
@@ -280,10 +290,14 @@ export function DashboardPage() {
             {(['max', 'min'] as const).map((which) => {
               const obs = o.extremes.aqi[which]!
               return (
-                <div key={which} className="rounded-xl border border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-                  <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{which === 'max' ? 'Highest daily AQI' : 'Lowest daily AQI'}</p>
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-800 dark:text-neutral-200">
-                    <span className="text-2xl font-semibold">{fmt(obs.value, 0)}</span>
+                <div
+                  key={which}
+                  className="surface relative overflow-hidden px-4 py-3.5"
+                  style={{ boxShadow: `inset 3px 0 0 ${CATEGORY_COLOR[(obs.category as CategoryName) ?? 'Moderate'] ?? 'transparent'}, var(--shadow-card)` }}
+                >
+                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">{which === 'max' ? 'Highest daily AQI' : 'Lowest daily AQI'}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                    <span className="text-2xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-neutral-50">{fmt(obs.value, 0)}</span>
                     <CategoryBadge category={(obs.category as CategoryName) ?? null} />
                     <span>
                       {obs.station}, {fmtDate(obs.date)} · set by {pollutantName(obs.dominant_pollutant)}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { RotateCcw, Search } from 'lucide-react'
+import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useMeta } from '@/lib/analytics/hooks'
 import {
@@ -33,8 +33,17 @@ export function FilterBar({ showMetric = true }: FilterBarProps) {
   const active = activeFilterCount(filters)
 
   return (
-    <div className="sticky top-16 z-20 -mx-4 border-b border-neutral-200 bg-neutral-50/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 dark:border-neutral-800 dark:bg-neutral-950/95">
+    <div data-reveal className="glass-bar sticky top-16 z-20 -mx-4 border-b px-4 py-2.5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Data filters">
+        <span className="mr-1 hidden items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500 xl:inline-flex dark:text-neutral-400">
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+          Filters
+          {active > 0 && (
+            <span className="grid h-4 min-w-4 place-items-center rounded-full bg-forest-600 px-1 text-[10px] font-semibold tracking-normal text-white dark:bg-forest-400 dark:text-neutral-950">
+              {active}
+            </span>
+          )}
+        </span>
         <DateRangeFilter meta={meta.data} />
         <LocationFilter meta={meta.data} />
         <SeasonFilter />
@@ -43,7 +52,7 @@ export function FilterBar({ showMetric = true }: FilterBarProps) {
           <div className="flex items-center gap-2">
             <span className="hidden text-sm text-neutral-500 sm:inline dark:text-neutral-400">Show</span>
             <Select value={metric} onValueChange={(value) => setMetric(value as MetricKey)}>
-              <SelectTrigger aria-label="Pollutant to display" className="h-9 w-[124px] rounded-lg bg-white dark:bg-neutral-900">
+              <SelectTrigger aria-label="Pollutant to display" className="h-9 w-[124px] rounded-lg border-neutral-200 bg-white shadow-control dark:border-white/[0.08] dark:bg-neutral-900">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -60,9 +69,9 @@ export function FilterBar({ showMetric = true }: FilterBarProps) {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-neutral-600 hover:bg-neutral-200/60 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            className="group inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-neutral-600 transition-colors hover:bg-neutral-200/60 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+            <RotateCcw className="h-3.5 w-3.5 transition-transform duration-slow ease-out group-hover:-rotate-[120deg]" aria-hidden />
             Reset filters
           </button>
         )}
@@ -165,7 +174,7 @@ function RangeForm({
               min={min}
               max={max}
               onChange={(event) => setDraft((d) => ({ ...d, start: event.target.value }))}
-              className="mt-1 block h-9 w-full rounded-md border border-neutral-300 bg-white px-2 text-sm dark:border-neutral-700 dark:bg-neutral-800 dark:[color-scheme:dark]"
+              className="mt-1 block h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm shadow-control focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20 dark:border-white/[0.08] dark:bg-neutral-800 dark:[color-scheme:dark]"
             />
           </label>
           <label className="text-xs text-neutral-600 dark:text-neutral-300">
@@ -176,7 +185,7 @@ function RangeForm({
               min={min}
               max={max}
               onChange={(event) => setDraft((d) => ({ ...d, end: event.target.value }))}
-              className="mt-1 block h-9 w-full rounded-md border border-neutral-300 bg-white px-2 text-sm dark:border-neutral-700 dark:bg-neutral-800 dark:[color-scheme:dark]"
+              className="mt-1 block h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm shadow-control focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20 dark:border-white/[0.08] dark:bg-neutral-800 dark:[color-scheme:dark]"
             />
           </label>
         </div>
@@ -189,7 +198,7 @@ function RangeForm({
         <button
           type="submit"
           disabled={invalid}
-          className="h-8 w-full rounded-md bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="h-9 w-full rounded-lg bg-forest-700 text-sm font-medium text-white shadow-control transition-colors hover:bg-forest-800 disabled:opacity-50 dark:bg-forest-400 dark:text-neutral-950 dark:hover:bg-forest-300"
         >
           Apply range
         </button>
@@ -204,10 +213,10 @@ function PresetButton({ selected, onClick, children }: { selected: boolean; onCl
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'h-8 rounded-md border text-sm transition-colors',
+        'h-8 rounded-lg border text-sm tabular-nums transition-colors duration-fast',
         selected
-          ? 'border-emerald-600 bg-emerald-600 font-medium text-white'
-          : 'border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800'
+          ? 'border-forest-700 bg-forest-700 font-medium text-white dark:border-forest-400 dark:bg-forest-400 dark:text-neutral-950'
+          : 'border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/[0.08] dark:text-neutral-200 dark:hover:bg-white/[0.04]'
       )}
     >
       {children}
@@ -265,7 +274,7 @@ function LocationFilter({ meta }: { meta?: Meta }) {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search district or station"
               aria-label="Search district or station"
-              className="h-9 w-full rounded-md border border-neutral-300 bg-white pl-8 pr-2 text-sm dark:border-neutral-700 dark:bg-neutral-800"
+              className="h-9 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-2 text-sm shadow-control focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20 dark:border-white/[0.08] dark:bg-neutral-800"
             />
           </div>
           <div className="max-h-80 overflow-y-auto pr-1">
@@ -320,7 +329,7 @@ function LocationFilter({ meta }: { meta?: Meta }) {
             <button
               type="button"
               onClick={() => setStations([])}
-              className="w-full rounded-md py-1.5 text-sm text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+              className="w-full rounded-lg py-1.5 text-sm text-forest-700 hover:bg-forest-50 dark:text-forest-300 dark:hover:bg-forest-950/40"
             >
               Clear location filter
             </button>
@@ -374,7 +383,7 @@ function CategoryFilter() {
               checked={categories.includes(name)}
               onChange={(on) => setCategories(on ? [...categories, name] : categories.filter((c) => c !== name))}
             >
-              <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: CATEGORY_COLOR[name] }} aria-hidden />
+              <span className="h-3 w-3 shrink-0 rounded-[4px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]" style={{ background: CATEGORY_COLOR[name] }} aria-hidden />
               {name}
               <span className="ml-auto text-xs tabular-nums text-neutral-400">{CATEGORY_RANGE[name]}</span>
             </CheckRow>

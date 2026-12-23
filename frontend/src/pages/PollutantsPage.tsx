@@ -168,7 +168,7 @@ export function PollutantsPage() {
             const stats = o?.metrics[key]
             const limit = NAAQS_24H[key]
             return (
-              <div key={key} className="flex flex-col rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+              <div key={key} data-reveal className="surface surface-interactive flex flex-col p-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-neutral-50">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: metricColor(key, dark) }} aria-hidden />
@@ -177,10 +177,10 @@ export function PollutantsPage() {
                   <span className="text-xs text-neutral-500">{METRIC_UNIT[key]}</span>
                 </div>
                 {overview.loading ? (
-                  <div className="mt-3 h-16 animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />
+                  <div className="mt-3 h-16 animate-pulse rounded-lg bg-neutral-100 dark:bg-neutral-800/70" />
                 ) : (
                   <>
-                    <p className="mt-2 text-2xl font-semibold text-neutral-900 dark:text-neutral-50">
+                    <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-neutral-50">
                       {fmt(stats?.mean, key === 'co' ? 2 : 1)}
                       <span className="ml-1.5 text-xs font-normal text-neutral-500">mean</span>
                     </p>
@@ -200,7 +200,7 @@ export function PollutantsPage() {
               </div>
             )
           })}
-          <div className="flex flex-col justify-center rounded-xl border border-dashed border-neutral-300 p-4 text-[13px] leading-relaxed text-neutral-600 dark:border-neutral-700 dark:text-neutral-400">
+          <div data-reveal className="flex flex-col justify-center rounded-card border border-dashed border-neutral-300 bg-neutral-50/60 p-4 text-[13px] leading-relaxed text-neutral-600 dark:border-white/[0.1] dark:bg-white/[0.02] dark:text-neutral-400">
             <p className="font-medium text-neutral-800 dark:text-neutral-200">Reading these cards</p>
             <p className="mt-1">
               Each mini chart shows the monthly mean on its own scale. Pollutants have different units (CO is in mg/m³), so they are never drawn on a shared axis.
@@ -256,7 +256,7 @@ export function PollutantsPage() {
                   <li key={d.pollutant} className="flex items-center gap-3 text-sm">
                     <span className="w-12 shrink-0 font-medium text-neutral-800 dark:text-neutral-200">{pollutantName(d.pollutant)}</span>
                     <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                      <span className="block h-full rounded-full" style={{ width: `${d.share ?? 0}%`, background: metricColor(d.pollutant, dark) }} />
+                      <span className="aq-bar block h-full rounded-full" style={{ width: `${d.share ?? 0}%`, background: metricColor(d.pollutant, dark) }} />
                     </span>
                     <span className="w-14 shrink-0 text-right tabular-nums text-neutral-600 dark:text-neutral-300">{fmtPct(d.share)}</span>
                   </li>

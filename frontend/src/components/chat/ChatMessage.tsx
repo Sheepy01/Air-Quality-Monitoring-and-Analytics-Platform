@@ -118,8 +118,8 @@ function InsightCallout({ label, body }: { label: string; body: string }) {
   }
 
   return (
-    <div className="flex gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3 py-2 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-50">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+    <div className="flex gap-2 rounded-xl border border-forest-200/80 bg-forest-50 px-3 py-2 text-forest-950 dark:border-forest-800/60 dark:bg-forest-950/40 dark:text-forest-50">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-forest-600 dark:text-forest-400" aria-hidden />
       <p className="min-w-0">
         <span className="font-semibold">{label}:</span> {body}
       </p>
@@ -142,7 +142,7 @@ function ReplyBody({ text }: { text: string }) {
             )
           case 'list':
             return (
-              <ul key={index} className="list-disc space-y-0.5 pl-5 marker:text-emerald-600 dark:marker:text-emerald-400">
+              <ul key={index} className="list-disc space-y-0.5 pl-5 marker:text-forest-600 dark:marker:text-forest-400">
                 {block.items.map((item, itemIndex) => (
                   <li key={itemIndex}>{item}</li>
                 ))}
@@ -173,7 +173,7 @@ function PollutantGrid({ data }: { data: Record<string, number> }) {
         return (
           <div
             key={key}
-            className="min-w-0 rounded-lg bg-white px-2.5 py-1.5 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:ring-neutral-700"
+            className="min-w-0 rounded-xl bg-white px-2.5 py-1.5 shadow-control ring-1 ring-neutral-200/80 dark:bg-neutral-900 dark:ring-white/[0.08]"
           >
             <dt className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               {POLLUTANT_LABELS[code] ?? code}
@@ -195,7 +195,7 @@ export function BotAvatar({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
+        'flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-br from-forest-50 to-forest-100 text-forest-700 ring-1 ring-inset ring-forest-200/70 dark:from-forest-900/70 dark:to-forest-950 dark:text-forest-300 dark:ring-forest-800/60',
         className
       )}
       aria-hidden
@@ -231,7 +231,7 @@ export function ChatMessage({ message, isMaximized, retryDisabled, onRetry }: Ch
       <div className="flex flex-col items-end">
         <div
           className={cn(
-            'whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-emerald-600 px-3.5 py-2 text-white shadow-sm',
+            'whitespace-pre-wrap break-words rounded-[18px] rounded-br-md bg-gradient-to-b from-forest-600 to-forest-700 px-3.5 py-2 text-white shadow-[0_6px_16px_-8px_rgb(23_89_65/0.6),inset_0_1px_0_rgb(255_255_255/0.12)] dark:from-forest-500 dark:to-forest-600',
             widthClass
           )}
         >
@@ -250,10 +250,10 @@ export function ChatMessage({ message, isMaximized, retryDisabled, onRetry }: Ch
       <div className={cn('flex min-w-0 flex-col items-start', widthClass)}>
         <div
           className={cn(
-            'min-w-0 max-w-full break-words rounded-2xl rounded-tl-sm px-3.5 py-2.5',
+            'min-w-0 max-w-full break-words rounded-[18px] rounded-tl-md px-3.5 py-2.5',
             isError
               ? 'border border-red-200 bg-red-50 text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200'
-              : 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100'
+              : 'border border-neutral-200/80 bg-neutral-50 text-neutral-800 shadow-[0_1px_2px_rgb(22_27_25/0.04)] dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-neutral-100'
           )}
         >
           {isError ? (
@@ -267,7 +267,7 @@ export function ChatMessage({ message, isMaximized, retryDisabled, onRetry }: Ch
                   type="button"
                   onClick={() => onRetry(message.id)}
                   disabled={retryDisabled}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/40"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/40"
                 >
                   <RotateCw className="h-3.5 w-3.5" aria-hidden />
                   Retry

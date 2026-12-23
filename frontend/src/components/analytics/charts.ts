@@ -7,12 +7,14 @@ import {
   BLUE_RAMP_DARK,
   BLUE_RAMP_LIGHT,
   CATEGORY_COLOR,
+  CATEGORY_INK,
   CATEGORY_ORDER,
   DIVERGING_DARK,
   DIVERGING_LIGHT,
   HEAT_RAMP_DARK,
   HEAT_RAMP_LIGHT,
   NAAQS_24H,
+  categoryOf,
   chartInk,
   fmt,
 } from '@/lib/analytics/format'
@@ -20,15 +22,17 @@ import type { CategoryName, MetricKey } from '@/lib/analytics/types'
 
 type Dark = boolean
 
-function tooltipBase(dark: Dark) {
+export function tooltipBase(dark: Dark) {
   const ink = chartInk(dark)
   return {
-    backgroundColor: dark ? '#262626' : '#ffffff',
-    borderColor: dark ? '#404040' : '#e5e5e5',
+    className: 'aq-tooltip',
+    backgroundColor: dark ? 'rgba(28,34,31,0.96)' : 'rgba(255,255,255,0.97)',
+    borderColor: dark ? 'rgba(255,255,255,0.08)' : '#e6e4de',
     borderWidth: 1,
-    padding: [8, 10],
-    textStyle: { color: ink.primary, fontSize: 12 },
-    extraCssText: 'box-shadow: 0 6px 20px rgba(0,0,0,0.12); border-radius: 8px;',
+    padding: [10, 12],
+    textStyle: { color: ink.primary, fontSize: 12, fontFamily: '"Geist Variable", system-ui, sans-serif' },
+    extraCssText: `border-radius: 12px; white-space: normal; box-shadow: ${dark ? '0 18px 40px -12px rgba(0,0,0,0.7)' : '0 16px 36px -14px rgba(22,27,25,0.28), 0 2px 6px rgba(22,27,25,0.06)'};`,
+    transitionDuration: 0.18,
     confine: true,
   }
 }
@@ -64,7 +68,32 @@ function categoryAxis(dark: Dark, data: (string | number)[], extra: Record<strin
 const esc = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 
 function dot(color: string) {
-  return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px"></span>`
+  return `<span class="aqt-dot" style="background:${color}"></span>`
+}
+
+/**
+ * Tooltip building blocks (styled by .aq-tooltip in index.css): a header, value
+ * rows with a colour key, an AQI category chip and a muted note.
+ */
+export const tip = {
+  head: (title: string, sub?: string) =>
+    `<div class="aqt-h">${esc(title)}${sub ? `<span class="aqt-sub">${esc(sub)}</span>` : ''}</div>`,
+  row: (label: string, value: string, color?: string, after = '') =>
+    `<div class="aqt-r">${color ? dot(color) : ''}<span class="aqt-l">${esc(label)}</span><span class="aqt-v">${value}</span>${after}</div>`,
+  note: (html: string) => `<div class="aqt-n">${html}</div>`,
+  /** CPCB category chip for an AQI value */
+  aqi: (value: number | null | undefined) => {
+    const c = categoryOf(value)
+    return c ? `<span class="aqt-chip" style="background:${CATEGORY_COLOR[c]};color:${CATEGORY_INK[c]}">${c}</span>` : ''
+  },
+  esc: (text: string) => esc(text),
+}
+
+/** Hex colour with alpha, for gradient stops */
+function alpha(hex: string, a: number) {
+  const h = hex.replace('#', '')
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6), 16)
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`
 }
 
 export interface Reference {
@@ -72,16 +101,26 @@ export interface Reference {
   label: string
 }
 
-function referenceLines(dark: Dark, references: Reference[] = []) {
+/** Shared look of threshold lines (NAAQS / CPCB category limits) */
+function referenceStyle(dark: Dark) {
   const ink = chartInk(dark)
-  if (!references.length) return undefined
   return {
     symbol: 'none',
     silent: true,
     lineStyle: { color: ink.reference, type: 'solid', width: 1, opacity: 0.7 },
     label: { color: ink.reference, fontSize: 10, position: 'insideEndTop', formatter: (p: { name: string }) => p.name },
-    data: references.map((r) => ({ yAxis: r.value, name: r.label })),
   }
+}
+
+function referenceLines(dark: Dark, references: Reference[] = []) {
+  if (!references.length) return undefined
+  return { ...referenceStyle(dark), data: references.map((r) => ({ yAxis: r.value, name: r.label })) }
+}
+
+/** Vertical threshold lines for charts whose value axis is horizontal */
+function referenceLinesX(dark: Dark, references: Reference[] = []) {
+  if (!references.length) return undefined
+  return { ...referenceStyle(dark), data: references.map((r) => ({ xAxis: r.value, name: r.label })) }
 }
 
 // ------------------------------------------------------------ line
@@ -105,6 +144,8 @@ export function lineOption(opts: {
   showSymbols?: boolean
   markers?: { index: number; label: string }[]
   tooltipExtra?: (index: number) => string
+  /** Values are AQI: tooltips show the CPCB category */
+  aqi?: boolean
 }): ChartOption {
   const { dark, x, series, unit = '', digits = 1 } = opts
   const ink = chartInk(dark)
@@ -117,14 +158,19 @@ export function lineOption(opts: {
     tooltip: {
       ...tooltipBase(dark),
       trigger: 'axis',
-      axisPointer: { type: 'line', lineStyle: { color: ink.axis } },
+      axisPointer: { type: 'line', lineStyle: { color: ink.axis, type: [4, 3] }, z: 1 },
       formatter: (params: { dataIndex: number; seriesName: string; value: number | null; color: string }[]) => {
         if (!params.length) return ''
         const i = params[0].dataIndex
         const rows = params
-          .map((p) => `<div>${dot(p.color)}${esc(p.seriesName)}: <b>${p.value === null || p.value === undefined ? 'no data' : `${fmt(p.value, digits)}${unit ? ' ' + unit : ''}`}</b></div>`)
+          .map((p) => {
+            const missing = p.value === null || p.value === undefined
+            const value = missing ? '<span class="aqt-missing">no data</span>' : `${fmt(p.value, digits)}${unit ? `<span class="aqt-u">${unit}</span>` : ''}`
+            return tip.row(p.seriesName, value, p.color, opts.aqi && !missing ? tip.aqi(p.value) : '')
+          })
           .join('')
-        return `<div style="font-weight:600;margin-bottom:4px">${esc(x[i])}</div>${rows}${opts.tooltipExtra ? opts.tooltipExtra(i) : ''}`
+        const extra = opts.tooltipExtra ? opts.tooltipExtra(i) : ''
+        return `${tip.head(x[i])}${rows}${extra ? tip.note(extra) : ''}`
       },
     },
     xAxis: categoryAxis(dark, x, { boundaryGap: false }),
@@ -137,8 +183,9 @@ export function lineOption(opts: {
             height: 22,
             bottom: 8,
             borderColor: ink.grid,
-            fillerColor: dark ? 'rgba(52,211,153,0.12)' : 'rgba(4,120,87,0.08)',
-            handleStyle: { color: dark ? '#525252' : '#ffffff', borderColor: ink.axis },
+            fillerColor: dark ? 'rgba(124,195,162,0.12)' : 'rgba(29,111,80,0.08)',
+            handleStyle: { color: dark ? '#3e413d' : '#ffffff', borderColor: ink.axis },
+            moveHandleStyle: { color: ink.axis },
             textStyle: { color: ink.secondary, fontSize: 10 },
             dataBackground: { lineStyle: { color: ink.axis }, areaStyle: { color: ink.grid } },
           },
@@ -151,10 +198,23 @@ export function lineOption(opts: {
       color: s.color,
       connectNulls: false,
       showSymbol: opts.showSymbols ?? x.length <= 24,
+      symbol: 'circle',
       symbolSize: 6,
-      lineStyle: { width: 2 },
-      areaStyle: opts.area && !multi ? { opacity: dark ? 0.12 : 0.08 } : undefined,
-      emphasis: { focus: multi ? 'series' : 'none' },
+      itemStyle: { borderColor: ink.surface, borderWidth: 1.5 },
+      lineStyle: { width: 2, cap: 'round', join: 'round' },
+      areaStyle:
+        opts.area && !multi
+          ? {
+              color: {
+                type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                colorStops: [
+                  { offset: 0, color: alpha(s.color, dark ? 0.22 : 0.16) },
+                  { offset: 1, color: alpha(s.color, 0) },
+                ],
+              },
+            }
+          : undefined,
+      emphasis: { focus: multi ? 'series' : 'none', scale: 1.6 },
       markLine: index === 0 ? referenceLines(dark, opts.references) : undefined,
       markPoint:
         index === 0 && opts.markers?.length
@@ -191,12 +251,12 @@ export function rankingOption(opts: {
     tooltip: {
       ...tooltipBase(dark),
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' } },
+      axisPointer: { type: 'shadow', shadowStyle: { color: dark ? 'rgba(124,195,162,0.06)' : 'rgba(29,111,80,0.05)' } },
       formatter: (params: { dataIndex: number }[]) => {
         const i = params[0]?.dataIndex ?? 0
         return opts.tooltip
           ? opts.tooltip(i)
-          : `<b>${esc(labels[i])}</b><br/>${fmt(values[i], digits)}${unit ? ' ' + unit : ''}`
+          : `${tip.head(labels[i])}${tip.row('Value', `${fmt(values[i], digits)}${unit ? `<span class="aqt-u">${unit}</span>` : ''}`, color)}`
       },
     },
     xAxis: valueAxis(dark, undefined, { splitNumber: 4 }),
@@ -214,16 +274,18 @@ export function rankingOption(opts: {
         })),
         barMaxWidth: 14,
         barCategoryGap: '30%',
+        animationDelay: (i: number) => Math.min(i * 18, 500),
         label: {
           show: true,
           position: 'right',
           color: ink.secondary,
           fontSize: 10,
+          // surface-coloured halo keeps values legible where they cross a threshold line
+          textBorderColor: ink.surface,
+          textBorderWidth: 3,
           formatter: (p: { value: number | null }) => (p.value === null ? '' : fmt(p.value, digits)),
         },
-        markLine: opts.references?.length
-          ? { ...referenceLines(dark, []), data: opts.references.map((r) => ({ xAxis: r.value, name: r.label })) }
-          : undefined,
+        markLine: referenceLinesX(dark, opts.references),
       },
     ],
   }
@@ -251,9 +313,9 @@ export function categoryShareOption(opts: {
         const i = params[0]?.dataIndex ?? 0
         const lines = CATEGORY_ORDER.map((c) => {
           const n = rows[i].counts[c] ?? 0
-          return `<div>${dot(CATEGORY_COLOR[c])}${c}: <b>${fmt((100 * n) / (totals[i] || 1), 1)}%</b> <span style="opacity:.7">(${n.toLocaleString('en-IN')} days)</span></div>`
+          return tip.row(c, `${fmt((100 * n) / (totals[i] || 1), 1)}%<span class="aqt-u">${n.toLocaleString('en-IN')} days</span>`, CATEGORY_COLOR[c])
         }).join('')
-        return `<div style="font-weight:600;margin-bottom:4px">${esc(rows[i].label)}</div>${lines}`
+        return `${tip.head(rows[i].label, `${totals[i].toLocaleString('en-IN')} station-days`)}${lines}`
       },
     },
     xAxis: valueAxis(dark, undefined, { max: 100, axisLabel: { color: ink.secondary, fontSize: 11, formatter: '{value}%' } }),
@@ -268,7 +330,7 @@ export function categoryShareOption(opts: {
       stack: 'share',
       color: CATEGORY_COLOR[c],
       barMaxWidth: opts.barWidth ?? 16,
-      itemStyle: { borderColor: ink.surface, borderWidth: 1 },
+      itemStyle: { borderColor: ink.surface, borderWidth: 1.5, borderRadius: 3 },
       data: rows.map((r, i) => (totals[i] ? (100 * (r.counts[c] ?? 0)) / totals[i] : 0)),
       label:
         rows.length === 1
@@ -306,10 +368,10 @@ export function categoryStackOption(opts: {
           .reverse()
           .map((c) => {
             const n = counts[i][c] ?? 0
-            return `<div>${dot(CATEGORY_COLOR[c])}${c}: <b>${n.toLocaleString('en-IN')}</b> <span style="opacity:.7">(${fmt((100 * n) / (totals[i] || 1), 0)}%)</span></div>`
+            return tip.row(c, `${n.toLocaleString('en-IN')}<span class="aqt-u">${fmt((100 * n) / (totals[i] || 1), 0)}%</span>`, CATEGORY_COLOR[c])
           })
           .join('')
-        return `<div style="font-weight:600;margin-bottom:4px">${esc(x[i])} · ${totals[i].toLocaleString('en-IN')} station-days</div>${lines}`
+        return `${tip.head(x[i], `${totals[i].toLocaleString('en-IN')} station-days`)}${lines}`
       },
     },
     xAxis: categoryAxis(dark, x),
@@ -336,8 +398,8 @@ export function visualMapFor(kind: ScaleKind, dark: Dark, range: [number, number
     orient: opts.orient ?? 'horizontal',
     left: 'center',
     bottom: 0,
-    itemWidth: 12,
-    itemHeight: opts.orient === 'vertical' ? 140 : 160,
+    itemWidth: 10,
+    itemHeight: opts.orient === 'vertical' ? 140 : 180,
     textStyle: { color: ink.secondary, fontSize: 11 },
     dimension: 2,
   }
@@ -347,7 +409,8 @@ export function visualMapFor(kind: ScaleKind, dark: Dark, range: [number, number
       type: 'piecewise',
       itemWidth: 14,
       itemHeight: 10,
-      itemGap: 8,
+      itemGap: 10,
+      itemSymbol: 'roundRect',
       pieces: [
         { min: 0, max: 50, label: 'Good', color: CATEGORY_COLOR.Good },
         { min: 50.0001, max: 100, label: 'Satisfactory', color: CATEGORY_COLOR.Satisfactory },
@@ -407,8 +470,9 @@ export function matrixOption(opts: {
       trigger: 'item',
       formatter: (p: { data: [number, number, number | null, string?] }) => {
         const [xi, yi, v, extra] = p.data
-        const value = v === null ? 'no data' : `${fmt(v, Math.max(digits, 1))}${unit ? ' ' + unit : ''}`
-        return `<div style="font-weight:600;margin-bottom:2px">${esc(yLabels[yi])} · ${esc(xLabels[xi])}</div>${opts.valueLabel ? esc(opts.valueLabel) + ': ' : ''}<b>${value}</b>${extra ? `<div style="opacity:.75">${extra}</div>` : ''}`
+        const value = v === null ? '<span class="aqt-missing">no data</span>' : `${fmt(v, Math.max(digits, 1))}${unit ? `<span class="aqt-u">${unit}</span>` : ''}`
+        const chip = scale === 'aqi' && v !== null ? tip.aqi(v) : ''
+        return `${tip.head(yLabels[yi], xLabels[xi])}${tip.row(opts.valueLabel ?? 'Value', value, undefined, chip)}${extra ? tip.note(extra) : ''}`
       },
     },
     xAxis: categoryAxis(dark, xLabels, {
@@ -429,8 +493,8 @@ export function matrixOption(opts: {
       {
         type: 'heatmap',
         data: cells.filter((c) => c[2] !== null),
-        itemStyle: { borderColor: ink.surface, borderWidth: 2, borderRadius: 2 },
-        emphasis: { itemStyle: { borderColor: ink.primary, borderWidth: 1 } },
+        itemStyle: { borderColor: ink.surface, borderWidth: 2, borderRadius: 3 },
+        emphasis: { itemStyle: { borderColor: ink.primary, borderWidth: 1.5 } },
         label: opts.cellLabels
           ? {
               show: true,
@@ -461,7 +525,12 @@ export function calendarOption(opts: {
     tooltip: {
       ...tooltipBase(dark),
       formatter: (p: { data: [string, number] }) =>
-        `<b>${new Date(p.data[0]).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</b><br/>${esc(opts.label)}: <b>${fmt(p.data[1], Math.max(digits, 1))}${unit ? ' ' + unit : ''}</b>`,
+        `${tip.head(new Date(p.data[0]).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}${tip.row(
+          opts.label,
+          `${fmt(p.data[1], Math.max(digits, 1))}${unit ? `<span class="aqt-u">${unit}</span>` : ''}`,
+          undefined,
+          scale === 'aqi' ? tip.aqi(p.data[1]) : ''
+        )}`,
     },
     visualMap: { ...visualMapFor(scale, dark, range, unit), dimension: 1 },
     calendar: {
@@ -472,13 +541,21 @@ export function calendarOption(opts: {
       bottom: 64,
       cellSize: ['auto', 15],
       orient: 'horizontal',
-      splitLine: { show: true, lineStyle: { color: ink.axis, width: 1 } },
-      itemStyle: { color: dark ? '#202020' : '#f5f5f5', borderColor: ink.surface, borderWidth: 2 },
+      splitLine: { show: true, lineStyle: { color: dark ? '#36403b' : '#cfccc4', width: 1 } },
+      itemStyle: { color: dark ? '#1d2421' : '#f3f2ee', borderColor: ink.surface, borderWidth: 2 },
       yearLabel: { show: false },
       monthLabel: { color: ink.secondary, fontSize: 11 },
       dayLabel: { color: ink.secondary, fontSize: 10, firstDay: 1, nameMap: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] },
     },
-    series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: days }],
+    series: [
+      {
+        type: 'heatmap',
+        coordinateSystem: 'calendar',
+        data: days,
+        itemStyle: { borderColor: ink.surface, borderWidth: 2, borderRadius: 2 },
+        emphasis: { itemStyle: { borderColor: ink.primary, borderWidth: 1.5 } },
+      },
+    ],
   }
 }
 
@@ -512,11 +589,7 @@ export function boxplotOption(opts: {
         const [lo, q1, md, q3, hi] = boxes[i]
         const e = extra[i]
         const u = unit ? ' ' + unit : ''
-        return `<div style="font-weight:600;margin-bottom:4px">${esc(labels[i])}${e.sub ? ` <span style="opacity:.7;font-weight:400">· ${esc(e.sub)}</span>` : ''}</div>
-          <div>Median <b>${fmt(md, digits)}${u}</b> · mean ${fmt(e.mean, digits)}</div>
-          <div>Middle 50%: ${fmt(q1, digits)} – ${fmt(q3, digits)}</div>
-          <div>Whiskers: ${fmt(lo, digits)} – ${fmt(hi, digits)}</div>
-          <div style="opacity:.75">${e.n.toLocaleString('en-IN')} station-days · ${e.outliersHigh.toLocaleString('en-IN')} high outliers</div>`
+        return `${tip.head(labels[i], e.sub)}${tip.row('Median', `${fmt(md, digits)}${u ? `<span class="aqt-u">${u.trim()}</span>` : ''}`, color)}${tip.row('Mean', fmt(e.mean, digits))}${tip.row('Middle 50%', `${fmt(q1, digits)} – ${fmt(q3, digits)}`)}${tip.row('Whiskers', `${fmt(lo, digits)} – ${fmt(hi, digits)}`)}${tip.note(`${e.n.toLocaleString('en-IN')} station-days · ${e.outliersHigh.toLocaleString('en-IN')} high outliers`)}`
       },
     },
     xAxis: horizontal ? valAxis : catAxis,
@@ -528,11 +601,7 @@ export function boxplotOption(opts: {
         itemStyle: { color: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)', borderColor: color, borderWidth: 1.5 },
         emphasis: { itemStyle: { borderWidth: 2.5 } },
         boxWidth: horizontal ? [6, 14] : [8, 28],
-        markLine: horizontal
-          ? opts.references?.length
-            ? { ...referenceLines(dark, []), data: opts.references.map((r) => ({ xAxis: r.value, name: r.label })) }
-            : undefined
-          : referenceLines(dark, opts.references),
+        markLine: horizontal ? referenceLinesX(dark, opts.references) : referenceLines(dark, opts.references),
       },
     ],
   }
@@ -573,7 +642,7 @@ export function histogramOption(opts: {
         const i = params[0]?.dataIndex ?? 0
         const range = i < bins.length ? `${fmt(bins[i].from, 1)} – ${fmt(bins[i].to, 1)}` : `${fmt(overflow?.from, 1)} and above`
         const n = data[i].value
-        return `<b>${range}${unit ? ' ' + unit : ''}</b><br/>${n.toLocaleString('en-IN')} station-days (${fmt((100 * n) / (total || 1), 1)}%)`
+        return `${tip.head(`${range}${unit ? ' ' + unit : ''}`)}${tip.row('Station-days', `${n.toLocaleString('en-IN')}<span class="aqt-u">${fmt((100 * n) / (total || 1), 1)}%</span>`)}`
       },
     },
     xAxis: categoryAxis(dark, labels, {
@@ -588,6 +657,7 @@ export function histogramOption(opts: {
         type: 'bar',
         data,
         barCategoryGap: '8%',
+        animationDelay: (i: number) => Math.min(i * 10, 400),
         itemStyle: { borderRadius: [3, 3, 0, 0] },
         markLine: refData.length
           ? {
@@ -624,7 +694,7 @@ export function densityOption(opts: {
       trigger: 'item',
       formatter: (p: { data: [number, number, number] }) => {
         const [xi, yi, count] = p.data
-        return `${esc(xName)}: ${fmt(xEdges[xi], 1)} – ${fmt(xEdges[xi + 1], 1)}<br/>${esc(yName)}: ${fmt(yEdges[yi], 1)} – ${fmt(yEdges[yi + 1], 1)}<br/><b>${count.toLocaleString('en-IN')} station-days</b>`
+        return `${tip.head(`${count.toLocaleString('en-IN')} station-days`)}${tip.row(xName, `${fmt(xEdges[xi], 1)} – ${fmt(xEdges[xi + 1], 1)}`)}${tip.row(yName, `${fmt(yEdges[yi], 1)} – ${fmt(yEdges[yi + 1], 1)}`)}`
       },
     },
     xAxis: categoryAxis(dark, xLabels, {

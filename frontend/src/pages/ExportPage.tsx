@@ -76,7 +76,7 @@ export function ExportPage() {
       <FilterBar showMetric={false} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+        <section data-reveal className="surface p-5">
           <h2 className="text-[15px] font-semibold text-neutral-900 dark:text-neutral-50">Your selection</h2>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
@@ -115,7 +115,7 @@ export function ExportPage() {
               type="button"
               onClick={download}
               disabled={status.kind === 'working' || overview.loading || !rows || tooMany}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-forest-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-forest-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {status.kind === 'working' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
               {status.kind === 'working' ? 'Preparing CSV…' : 'Download CSV'}
@@ -130,7 +130,7 @@ export function ExportPage() {
             )}
             {rows === 0 && <Notice tone="warning">No measured days match these filters.</Notice>}
             {status.kind === 'done' && (
-              <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
+              <p className="flex items-center gap-1.5 text-sm text-forest-700 dark:text-forest-400">
                 <CheckCircle2 className="h-4 w-4" aria-hidden /> {status.message}
               </p>
             )}
@@ -138,7 +138,7 @@ export function ExportPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+        <section data-reveal className="surface p-5">
           <h2 className="text-[15px] font-semibold text-neutral-900 dark:text-neutral-50">Columns</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {COLUMNS.map((c) => (

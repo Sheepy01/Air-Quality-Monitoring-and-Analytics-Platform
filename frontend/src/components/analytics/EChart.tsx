@@ -13,6 +13,7 @@ import {
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { EChartsCoreOption } from 'echarts/core'
+import { prefersReducedMotion } from '@/lib/motion'
 
 echarts.use([
   BarChart,
@@ -33,6 +34,22 @@ echarts.use([
 
 export type ChartOption = EChartsCoreOption
 
+const FONT = '"Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif'
+
+/**
+ * Series get a stable id per position so ECharts reuses their views between
+ * updates. A metric or filter change then morphs the existing marks
+ * (animationDurationUpdate) instead of replaying the entrance.
+ */
+function withStableIds(option: ChartOption): ChartOption {
+  const series = (option as { series?: unknown }).series
+  if (!Array.isArray(series)) return option
+  return {
+    ...option,
+    series: series.map((s, i) => (s && typeof s === 'object' && !('id' in s) ? { ...s, id: `s${i}` } : s)),
+  }
+}
+
 // ------------------------------------------------------------ chart
 
 interface EChartProps {
@@ -46,30 +63,57 @@ interface EChartProps {
 export function EChart({ option, height = 320, className, ariaLabel, onEvents }: EChartProps) {
   const ref = useRef<HTMLDivElement>(null)
   const chart = useRef<echarts.ECharts | null>(null)
+  /** Set once the chart has scrolled into view and played its entrance */
+  const apply = useRef<(() => void) | null>(null)
+  const latest = useRef(option)
 
   useEffect(() => {
-    if (!ref.current) return
-    const instance = echarts.init(ref.current, undefined, { renderer: 'canvas' })
+    const el = ref.current
+    if (!el) return
+    const instance = echarts.init(el, undefined, { renderer: 'canvas' })
     chart.current = instance
+    const reduce = prefersReducedMotion()
+
+    const render = (first: boolean) => {
+      instance.setOption(
+        {
+          animation: !reduce,
+          animationDuration: first ? 900 : 450,
+          animationEasing: 'cubicOut',
+          animationDurationUpdate: 450,
+          animationEasingUpdate: 'cubicInOut',
+          textStyle: { fontFamily: FONT },
+          ...withStableIds(latest.current),
+        },
+        { notMerge: true }
+      )
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return
+        io.disconnect()
+        render(true)
+        apply.current = () => render(false)
+      },
+      { rootMargin: '0px 0px -8% 0px' }
+    )
+    io.observe(el)
     const resize = new ResizeObserver(() => instance.resize())
-    resize.observe(ref.current)
+    resize.observe(el)
     return () => {
+      io.disconnect()
       resize.disconnect()
       instance.dispose()
       chart.current = null
+      apply.current = null
     }
   }, [])
 
   useEffect(() => {
-    chart.current?.setOption(
-      {
-        animationDuration: 300,
-        animationDurationUpdate: 300,
-        textStyle: { fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
-        ...option,
-      },
-      { notMerge: true }
-    )
+    // Before the entrance the newest option simply waits in `latest`
+    latest.current = option
+    apply.current?.()
   }, [option])
 
   useEffect(() => {

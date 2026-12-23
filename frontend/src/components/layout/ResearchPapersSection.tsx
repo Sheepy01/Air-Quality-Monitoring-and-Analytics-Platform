@@ -97,7 +97,7 @@ const researchPapers: ResearchPaper[] = [
 
 const getImpactColor = (impact: string) => {
   switch(impact) {
-    case 'high': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+    case 'high': return 'bg-forest-100 text-forest-700 dark:bg-forest-900/30 dark:text-forest-400'
     case 'medium': return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
     case 'low': return 'bg-slate-100 text-slate-700 dark:bg-slate-900/30 dark:text-slate-400'
     default: return 'bg-gray-100 text-gray-700'
@@ -106,23 +106,23 @@ const getImpactColor = (impact: string) => {
 
 const getThumbnailGradient = (type: string) => {
   const gradients: Record<string, string> = {
-    'pm25-trends': 'from-emerald-500 to-teal-500',
+    'pm25-trends': 'from-forest-500 to-teal-500',
     'no2-distribution': 'from-blue-500 to-cyan-500',
     'health-risk': 'from-amber-500 to-orange-500',
     'ozone-study': 'from-purple-500 to-pink-500'
   }
-  return gradients[type] || 'from-emerald-500 to-teal-500'
+  return gradients[type] || 'from-forest-500 to-teal-500'
 }
 
 export function ResearchPapersSection() {
   const [selectedPaper, setSelectedPaper] = useState<ResearchPaper | null>(null)
 
   return (
-    <section className="py-20 bg-gradient-to-b from-white via-emerald-50/30 to-white dark:from-gray-950 dark:via-emerald-950/10 dark:to-gray-950">
+    <section className="py-20 bg-gradient-to-b from-white via-forest-50/30 to-white dark:from-gray-950 dark:via-forest-950/10 dark:to-gray-950">
       <div className="container mx-auto px-4">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-4 py-2 text-sm text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 mb-4">
+          <div className="inline-flex items-center gap-2 rounded-full bg-forest-100 px-4 py-2 text-sm text-forest-700 dark:bg-forest-900/30 dark:text-forest-300 mb-4">
             <BookOpen className="h-4 w-4" />
             <span>Latest Research</span>
           </div>
@@ -139,7 +139,7 @@ export function ResearchPapersSection() {
           {researchPapers.map((paper) => (
             <Card
               key={paper.id}
-              className="group relative overflow-hidden border-0 bg-white/80 backdrop-blur-sm dark:bg-gray-900/80 hover:shadow-2xl hover:shadow-emerald-500/10 transition-all duration-500 cursor-pointer"
+              className="group relative overflow-hidden border-0 bg-white/80 backdrop-blur-sm dark:bg-gray-900/80 hover:shadow-2xl hover:shadow-forest-500/10 transition-all duration-500 cursor-pointer"
               onClick={() => setSelectedPaper(paper)}
             >
               {/* Thumbnail with Gradient */}
@@ -155,7 +155,7 @@ export function ResearchPapersSection() {
                 {/* Paper Icon */}
                 <div className="absolute bottom-4 right-4">
                   <div className="rounded-full bg-white/90 backdrop-blur p-3 shadow-lg">
-                    <FileText className="h-6 w-6 text-emerald-600" />
+                    <FileText className="h-6 w-6 text-forest-600" />
                   </div>
                 </div>
 
@@ -179,7 +179,7 @@ export function ResearchPapersSection() {
                 </div>
 
                 {/* Title */}
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 line-clamp-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 line-clamp-2 group-hover:text-forest-600 dark:group-hover:text-forest-400 transition-colors">
                   {paper.title}
                 </h3>
 
@@ -217,14 +217,14 @@ export function ResearchPapersSection() {
                     <Quote className="h-4 w-4" />
                     <span>{paper.citations} citations</span>
                   </div>
-                  <span className="text-sm text-emerald-600 dark:text-emerald-400 group-hover:underline">
+                  <span className="text-sm text-forest-600 dark:text-forest-400 group-hover:underline">
                     Read more →
                   </span>
                 </div>
               </div>
 
               {/* Hover Effect Gradient */}
-              <div className="absolute inset-0 bg-gradient-to-t from-emerald-500/0 via-emerald-500/0 to-emerald-500/0 group-hover:from-emerald-500/5 transition-all duration-500 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-forest-500/0 via-forest-500/0 to-forest-500/0 group-hover:from-forest-500/5 transition-all duration-500 pointer-events-none" />
             </Card>
           ))}
         </div>
@@ -234,7 +234,7 @@ export function ResearchPapersSection() {
           <Button
             variant="outline"
             size="lg"
-            className="border-emerald-600 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-400 dark:text-emerald-400 dark:hover:bg-emerald-950"
+            className="border-forest-600 text-forest-600 hover:bg-forest-50 dark:border-forest-400 dark:text-forest-400 dark:hover:bg-forest-950"
           >
             View All Publications
             <ExternalLink className="ml-2 h-4 w-4" />
@@ -280,20 +280,20 @@ export function ResearchPapersSection() {
               <div className="space-y-6 py-6">
                 {/* Metrics */}
                 <div className="grid grid-cols-3 gap-4">
-                  <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="bg-forest-50 dark:bg-forest-900/20 rounded-lg p-4 text-center">
+                    <div className="text-2xl font-bold text-forest-600 dark:text-forest-400">
                       {selectedPaper.citations}
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">Citations</div>
                   </div>
-                  <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="bg-forest-50 dark:bg-forest-900/20 rounded-lg p-4 text-center">
+                    <div className="text-2xl font-bold text-forest-600 dark:text-forest-400">
                       <TrendingUp className="h-6 w-6 mx-auto" />
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">Altmetric</div>
                   </div>
-                  <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="bg-forest-50 dark:bg-forest-900/20 rounded-lg p-4 text-center">
+                    <div className="text-2xl font-bold text-forest-600 dark:text-forest-400">
                       <Eye className="h-6 w-6 mx-auto" />
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">1.2k Views</div>
@@ -303,7 +303,7 @@ export function ResearchPapersSection() {
                 {/* Abstract */}
                 <div>
                   <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-emerald-600" />
+                    <FileText className="h-5 w-5 text-forest-600" />
                     Abstract
                   </h4>
                   <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -318,7 +318,7 @@ export function ResearchPapersSection() {
                     {selectedPaper.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full text-sm"
+                        className="bg-forest-100 dark:bg-forest-900/30 text-forest-700 dark:text-forest-300 px-3 py-1 rounded-full text-sm"
                       >
                         {tag}
                       </span>
@@ -350,11 +350,11 @@ export function ResearchPapersSection() {
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-3 pt-4">
-                  <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                  <Button className="bg-forest-600 hover:bg-forest-700 text-white">
                     <Download className="mr-2 h-4 w-4" />
                     Download PDF
                   </Button>
-                  <Button variant="outline" className="border-emerald-600 text-emerald-600 hover:bg-emerald-50">
+                  <Button variant="outline" className="border-forest-600 text-forest-600 hover:bg-forest-50">
                     <ExternalLink className="mr-2 h-4 w-4" />
                     View on Publisher
                   </Button>

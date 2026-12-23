@@ -1,33 +1,29 @@
-
-import { Card } from '@/components/ui/card'
-import { Leaf } from 'lucide-react'
-
 interface AuthCardProps {
   title: string
   description?: string
   children: React.ReactNode
 }
 
+/** The form surface on the sign-in and registration pages */
 export function AuthCard({ title, description, children }: AuthCardProps) {
   return (
-    <Card className="w-full max-w-md border-0 bg-white/90 backdrop-blur-sm dark:bg-gray-900/90 p-8 shadow-2xl">
-      <div className="mb-6 flex items-center gap-2">
-        <div className="rounded-xl bg-emerald-100 p-2 dark:bg-emerald-900/30">
-          <Leaf className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-          Air Quality Bihar
-        </h1>
-      </div>
-      
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{title}</h2>
-        {description && (
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{description}</p>
-        )}
-      </div>
-      
-      {children}
-    </Card>
+    <div className="surface relative rounded-[20px] p-7 shadow-float sm:p-8">
+      <h2 className="font-display text-[28px] font-medium leading-tight tracking-[-0.015em] text-neutral-900 dark:text-neutral-50">
+        {title}
+      </h2>
+      {description && <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">{description}</p>}
+      <div className="mt-6">{children}</div>
+    </div>
+  )
+}
+
+/** Hairline with a centred word, between the form and the Google button */
+export function AuthDivider({ label = 'or' }: { label?: string }) {
+  return (
+    <div className="my-6 flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400" role="separator">
+      <span className="h-px flex-1 bg-neutral-200 dark:bg-white/[0.08]" />
+      {label}
+      <span className="h-px flex-1 bg-neutral-200 dark:bg-white/[0.08]" />
+    </div>
   )
 }

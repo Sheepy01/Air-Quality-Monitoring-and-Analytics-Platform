@@ -2,9 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>air-quality-monitoring</title>
+    <meta name="description" content="Measured air quality across Bihar: AQI and pollutant trends, seasonal patterns, health exposure and district comparisons from CPCB continuous monitoring stations." />
+    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1110" media="(prefers-color-scheme: dark)" />
+    <title>Bihar Air Quality · Research &amp; Analytics</title>
+    <script>
+      // Apply the saved theme before first paint so pages never flash the wrong one
+      try {
+        var saved = localStorage.getItem('theme')
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

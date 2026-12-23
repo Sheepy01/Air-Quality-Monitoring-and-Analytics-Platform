@@ -15,7 +15,7 @@ export function GoogleAuthButton() {
     <Button
       type="button"
       variant="outline"
-      className="w-full border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      className="h-10 w-full rounded-xl border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
       onClick={handleGoogleLogin}
     >
       <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">

@@ -64,7 +64,7 @@ export function RegisterForm() {
 
   if (success) {
     return (
-      <Alert className="border-emerald-500 bg-emerald-50 text-emerald-700">
+      <Alert className="border-forest-500 bg-forest-50 text-forest-700">
         <AlertDescription>
           Registration successful! Redirecting to login...
         </AlertDescription>
@@ -83,66 +83,66 @@ export function RegisterForm() {
       <div className="space-y-2">
         <Label htmlFor="username">Username</Label>
         <div className="relative">
-          <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+          <User className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
           <Input
             id="username"
             type="text"
             placeholder="johndoe"
-            className="pl-9"
+            className="h-10 rounded-xl pl-9"
             {...register('username')}
           />
         </div>
         {errors.username && (
-          <p className="text-sm text-red-500">{errors.username.message}</p>
+          <p className="text-[13px] text-red-600 dark:text-red-400">{errors.username.message}</p>
         )}
       </div>
       
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
         <div className="relative">
-          <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+          <Mail className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
           <Input
             id="email"
             type="email"
             placeholder="john@example.com"
-            className="pl-9"
+            className="h-10 rounded-xl pl-9"
             {...register('email')}
           />
         </div>
         {errors.email && (
-          <p className="text-sm text-red-500">{errors.email.message}</p>
+          <p className="text-[13px] text-red-600 dark:text-red-400">{errors.email.message}</p>
         )}
       </div>
       
       <div className="space-y-2">
         <Label htmlFor="password">Password</Label>
         <div className="relative">
-          <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+          <Lock className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
           <Input
             id="password"
             type="password"
             placeholder="••••••••"
-            className="pl-9"
+            className="h-10 rounded-xl pl-9"
             {...register('password')}
           />
         </div>
         {errors.password && (
-          <p className="text-sm text-red-500">{errors.password.message}</p>
+          <p className="text-[13px] text-red-600 dark:text-red-400">{errors.password.message}</p>
         )}
       </div>
       
       <Button
         type="submit"
-        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+        className="h-10 w-full rounded-xl bg-forest-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] transition-colors hover:bg-forest-800 dark:bg-mint-300 dark:text-forest-950 dark:hover:bg-mint-200"
         disabled={isLoading}
       >
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Creating account...
+            Creating account…
           </>
         ) : (
-          'Create Account'
+          'Create account'
         )}
       </Button>
     </form>

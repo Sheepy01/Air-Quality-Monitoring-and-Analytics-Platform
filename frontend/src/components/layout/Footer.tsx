@@ -19,12 +19,12 @@ const REFERENCES = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-800 dark:bg-neutral-900/60">
+    <footer className="border-t border-neutral-200/80 bg-neutral-100/60 text-sm dark:border-white/[0.06] dark:bg-[#0b0f0d]">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1.4fr_1fr]">
         <div>
           <div className="flex items-center gap-2">
             <BrandMark className="h-7 w-7" />
-            <span className="font-semibold text-neutral-900 dark:text-neutral-100">Bihar Air Quality</span>
+            <span className="font-display text-[17px] font-medium text-neutral-900 dark:text-neutral-100">Bihar Air Quality</span>
           </div>
           <p className="mt-3 leading-relaxed text-neutral-600 dark:text-neutral-400">
             Research and analytics on measured air quality for policy, research and public awareness.
@@ -36,7 +36,7 @@ export default function Footer() {
           <ul className="mt-3 space-y-2">
             {PLATFORM_LINKS.map((link) => (
               <li key={link.to}>
-                <Link to={link.to} className="text-neutral-700 hover:text-emerald-700 dark:text-neutral-300 dark:hover:text-emerald-400">
+                <Link to={link.to} className="text-neutral-700 transition-colors hover:text-forest-700 dark:text-neutral-300 dark:hover:text-forest-300">
                   {link.label}
                 </Link>
               </li>
@@ -53,7 +53,7 @@ export default function Footer() {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-neutral-700 hover:text-emerald-700 dark:text-neutral-300 dark:hover:text-emerald-400"
+                  className="text-neutral-700 transition-colors hover:text-forest-700 dark:text-neutral-300 dark:hover:text-forest-300"
                 >
                   {link.label}
                 </a>
@@ -71,7 +71,7 @@ export default function Footer() {
           </address>
         </div>
       </div>
-      <div className="border-t border-neutral-200 dark:border-neutral-800">
+      <div className="border-t border-neutral-200/80 dark:border-white/[0.06]">
         <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-neutral-500 sm:px-6 dark:text-neutral-400">
           © {new Date().getFullYear()} Bihar Air Quality, ADRI-CSEC. Historical monitoring data; not a real-time alert service.
         </p>

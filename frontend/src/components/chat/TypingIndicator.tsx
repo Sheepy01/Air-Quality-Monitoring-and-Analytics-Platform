@@ -1,21 +1,18 @@
-import { motion, useReducedMotion } from 'framer-motion'
 import { BotAvatar } from './ChatMessage'
 
+/** Three dots that rise in turn (CSS keyframes; a still fade under reduced motion) */
 export function TypingIndicator() {
-  const reduceMotion = useReducedMotion()
-
   return (
     <div className="flex items-start gap-2">
       <BotAvatar className="mt-0.5" />
-      <div className="rounded-2xl rounded-tl-sm bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+      <div className="rounded-[18px] rounded-tl-md border border-neutral-200/80 bg-neutral-50 px-4 py-3 dark:border-white/[0.06] dark:bg-white/[0.04]">
         <span className="sr-only">AirBot is typing</span>
         <div className="flex items-center gap-1" aria-hidden>
           {[0, 1, 2].map((dot) => (
-            <motion.span
+            <span
               key={dot}
-              className="h-2 w-2 rounded-full bg-neutral-400 dark:bg-neutral-500"
-              animate={reduceMotion ? { opacity: [0.4, 1, 0.4] } : { y: [0, -4, 0] }}
-              transition={{ duration: 0.9, repeat: Infinity, delay: dot * 0.15, ease: 'easeInOut' }}
+              className="aq-typing-dot h-2 w-2 rounded-full bg-forest-500/70 dark:bg-forest-300/70"
+              style={{ animationDelay: `${dot * 0.15}s` }}
             />
           ))}
         </div>

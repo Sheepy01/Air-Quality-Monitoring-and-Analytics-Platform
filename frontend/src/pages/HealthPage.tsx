@@ -18,7 +18,7 @@ import { FilterBar } from '@/components/analytics/FilterBar'
 import { Notice, PageHeader, ScopeLine } from '@/components/analytics/PageParts'
 import { CategoryBadge, StatTile } from '@/components/analytics/StatTile'
 import { DataTable } from '@/components/analytics/DataTable'
-import { categoryShareOption } from '@/components/analytics/charts'
+import { categoryShareOption, tip, tooltipBase } from '@/components/analytics/charts'
 import { useFilterQuery, useIsDark } from '@/lib/analytics/hooks'
 
 type Pm = 'pm25' | 'pm10'
@@ -26,6 +26,9 @@ const LIMITS: Record<Pm, { naaqs: number; who: number; label: string }> = {
   pm25: { naaqs: 60, who: 15, label: 'PM2.5' },
   pm10: { naaqs: 100, who: 45, label: 'PM10' },
 }
+
+/** Bar colours: WHO guideline in a neutral grey, NAAQS in the pollutant's own colour */
+const WHO_BAR = (dark: boolean) => (dark ? '#8a8b84' : '#a3a39b')
 
 export function HealthPage() {
   const dark = useIsDark()
@@ -66,14 +69,12 @@ export function HealthPage() {
       grid: { left: 8, right: 40, top: 36, bottom: 8, containLabel: true },
       legend: { top: 0, left: 0, icon: 'rect', itemWidth: 10, itemHeight: 10, textStyle: { color: ink.secondary, fontSize: 11 } },
       tooltip: {
+        ...tooltipBase(dark),
         trigger: 'axis',
-        axisPointer: { type: 'shadow', shadowStyle: { color: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' } },
-        backgroundColor: dark ? '#262626' : '#fff',
-        borderColor: dark ? '#404040' : '#e5e5e5',
-        textStyle: { color: ink.primary, fontSize: 12 },
+        axisPointer: { type: 'shadow', shadowStyle: { color: dark ? 'rgba(124,195,162,0.06)' : 'rgba(29,111,80,0.05)' } },
         formatter: (params: { dataIndex: number }[]) => {
           const s = pmRows[params[0]?.dataIndex ?? 0]
-          return `<b>${s.short_name}</b><br/>Above WHO guideline (${limits.who}): <b>${fmtPct(s.exceed_who_pct)}</b> (${fmtInt(s.exceed_who_days)} days)<br/>Above NAAQS limit (${limits.naaqs}): <b>${fmtPct(s.exceed_pct)}</b> (${fmtInt(s.exceed_days)} days)<br/><span style="opacity:.7">${fmtInt(s.days)} days measured</span>`
+          return `${tip.head(s.short_name)}${tip.row(`Above WHO (${limits.who})`, `${fmtPct(s.exceed_who_pct)}<span class="aqt-u">${fmtInt(s.exceed_who_days)} days</span>`, WHO_BAR(dark))}${tip.row(`Above NAAQS (${limits.naaqs})`, `${fmtPct(s.exceed_pct)}<span class="aqt-u">${fmtInt(s.exceed_days)} days</span>`, metricColor(pm, dark))}${tip.note(`${fmtInt(s.days)} days measured`)}`
         },
       },
       xAxis: { type: 'value', max: 100, axisLabel: { color: ink.secondary, fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: ink.grid } } },
@@ -90,7 +91,7 @@ export function HealthPage() {
           type: 'bar',
           name: `Above WHO guideline (${limits.who} µg/m³)`,
           data: pmRows.map((s) => s.exceed_who_pct),
-          color: dark ? '#9c9c9c' : '#a3a3a3',
+          color: WHO_BAR(dark),
           barMaxWidth: 7,
           barGap: '20%',
           itemStyle: { borderRadius: [0, 3, 3, 0] },

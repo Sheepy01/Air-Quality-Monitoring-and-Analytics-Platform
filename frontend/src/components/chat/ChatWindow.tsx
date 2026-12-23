@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Maximize2, Minimize2, RotateCcw, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { EASE, Flip, gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
 import { useChatStore } from '@/store/chatStore'
 import {
   AlertDialog,
@@ -40,14 +40,27 @@ function HeaderButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-8 w-8 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4"
+      className="flex h-8 w-8 items-center justify-center rounded-lg text-white/85 transition-[background-color,color,transform] duration-fast hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 disabled:pointer-events-none disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4"
     >
       {children}
     </button>
   )
 }
 
+/** New messages rise in; the ones already there when the window opened don't */
+function MessageEnter({ animate, children }: { animate: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useGSAP(() => {
+    if (!animate || !ref.current || prefersReducedMotion()) return
+    gsap.from(ref.current, { y: 10, autoAlpha: 0, duration: 0.38, ease: EASE.out, clearProps: 'transform,opacity,visibility' })
+  })
+  return <div ref={ref}>{children}</div>
+}
+
 interface ChatWindowProps {
+  /** True while the closing animation plays; onExited fires when it ends */
+  closing: boolean
+  onExited: () => void
   isMaximized: boolean
   isMobile: boolean
   inputRef: RefObject<HTMLTextAreaElement | null>
@@ -55,8 +68,11 @@ interface ChatWindowProps {
   onToggleMaximize: () => void
 }
 
-export function ChatWindow({ isMaximized, isMobile, inputRef, onClose, onToggleMaximize }: ChatWindowProps) {
-  const reduceMotion = useReducedMotion()
+export function ChatWindow({ closing, onExited, isMaximized, isMobile, inputRef, onClose, onToggleMaximize }: ChatWindowProps) {
+  const [reduceMotion] = useState(prefersReducedMotion)
+  const panelRef = useRef<HTMLElement>(null)
+  const flipState = useRef<Flip.FlipState | null>(null)
+  const firstLayout = useRef(true)
   const messages = useChatStore((state) => state.messages)
   const isSending = useChatStore((state) => state.isSending)
   const send = useChatStore((state) => state.send)
@@ -69,6 +85,55 @@ export function ChatWindow({ isMaximized, isMobile, inputRef, onClose, onToggleM
   const hasScrolled = useRef(false)
 
   const hasUserMessages = messages.some((message) => message.role === 'user')
+  const [initialIds] = useState(() => new Set(messages.map((m) => m.id)))
+
+  const remember = () => {
+    if (panelRef.current) flipState.current = Flip.getState(panelRef.current)
+  }
+
+  // Open: grows from the launcher corner, then the inner parts settle in turn.
+  // Close: shrinks back toward the launcher; unmounts when done.
+  useGSAP(
+    () => {
+      const el = panelRef.current
+      if (!el) return
+      if (reduceMotion) {
+        if (closing) onExited()
+        else remember()
+        return
+      }
+      if (!closing) {
+        const parts = el.querySelectorAll('[data-chat-part]')
+        const chips = el.querySelectorAll('[data-chat-chip]')
+        const tl = gsap
+          .timeline({ onComplete: remember })
+          .fromTo(el, { autoAlpha: 0, scale: 0.92, y: 14 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: EASE.out, overwrite: true })
+        if (parts.length) tl.from(parts, { autoAlpha: 0, y: 6, duration: 0.3, stagger: 0.05, ease: EASE.outSoft, clearProps: 'transform,opacity,visibility' }, 0.08)
+        if (chips.length) tl.from(chips, { autoAlpha: 0, y: 4, duration: 0.26, stagger: 0.04, clearProps: 'transform,opacity,visibility' }, 0.16)
+      } else {
+        gsap.to(el, { autoAlpha: 0, scale: 0.94, y: 10, duration: 0.2, ease: 'power2.in', overwrite: true, onComplete: onExited })
+      }
+    },
+    { dependencies: [closing] }
+  )
+
+  // Maximize / restore morphs between the two layouts (GSAP Flip)
+  useLayoutEffect(() => {
+    if (firstLayout.current) {
+      firstLayout.current = false
+      return
+    }
+    const el = panelRef.current
+    if (!el || !flipState.current || reduceMotion) {
+      remember()
+      return
+    }
+    const tween = Flip.from(flipState.current, { duration: 0.42, ease: 'power3.inOut', scale: false, onComplete: remember })
+    return () => {
+      tween.kill()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only when the layout mode changes
+  }, [isMaximized, isMobile])
 
   // Follow new messages unless the user has scrolled up to read older ones
   useEffect(() => {
@@ -108,39 +173,31 @@ export function ChatWindow({ isMaximized, isMobile, inputRef, onClose, onToggleM
       : 'bottom-24 right-6 h-[560px] max-h-[calc(100vh-8rem)] w-[380px]'
 
   return (
-    <motion.section
+    <section
+      ref={panelRef}
       id="airbot-panel"
       role="dialog"
       aria-label="Air quality chat assistant"
-      layout={!reduceMotion}
-      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 12 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 12 }}
-      transition={{
-        duration: 0.2,
-        ease: 'easeOut',
-        layout: { type: 'spring', stiffness: 400, damping: 38 },
-      }}
-      // borderRadius in style (not a class) so framer keeps it undistorted during layout animation
-      style={{ originX: 1, originY: 1, borderRadius: isMobile ? 0 : 16 }}
+      style={{ transformOrigin: 'bottom right', visibility: reduceMotion ? undefined : 'hidden' }}
       className={cn(
-        'fixed z-50 flex flex-col overflow-hidden bg-white shadow-2xl shadow-neutral-900/20 dark:bg-neutral-900 dark:shadow-black/50',
-        !isMobile && 'border border-neutral-200 dark:border-neutral-800',
+        'fixed z-50 flex flex-col overflow-hidden bg-white shadow-float dark:bg-[#141a17]',
+        isMobile ? 'rounded-none' : 'rounded-[22px] border border-neutral-200/90 dark:border-white/[0.08]',
+        closing && 'pointer-events-none',
         layoutClass
       )}
     >
-      <header className="flex shrink-0 items-center gap-3 bg-emerald-700 px-4 py-3 text-white dark:bg-emerald-800">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
+      <header className="relative flex shrink-0 items-center gap-3 overflow-hidden bg-[linear-gradient(135deg,#134734_0%,#1d6f50_100%)] px-4 py-3 text-white dark:bg-[linear-gradient(135deg,#0f3a2b_0%,#175941_100%)]">
+        <div data-chat-part className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-white/[0.14] ring-1 ring-inset ring-white/25 shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]">
           <AirBotMark className="h-6 w-6" />
         </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold leading-tight">AirBot</h2>
-          <p className="flex items-center gap-1.5 truncate text-xs text-emerald-50/90">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime-300" aria-hidden />
+        <div data-chat-part className="relative min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold leading-tight tracking-[-0.005em]">AirBot</h2>
+          <p className="flex items-center gap-1.5 truncate text-xs text-forest-50/80">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-mint-300 shadow-[0_0_0_3px_rgb(142_220_187/0.18)]" aria-hidden />
             <span className="truncate">Bihar air quality data • CPCB</span>
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div data-chat-part className="relative flex shrink-0 items-center gap-0.5">
           <HeaderButton label="Clear chat" onClick={() => setConfirmClear(true)} disabled={!hasUserMessages}>
             <RotateCcw />
           </HeaderButton>
@@ -167,18 +224,18 @@ export function ChatWindow({ isMaximized, isMobile, inputRef, onClose, onToggleM
         )}
       >
         {messages.map((message) => (
-          <ChatMessage
-            key={message.id}
-            message={message}
-            isMaximized={isMaximized}
-            retryDisabled={isSending}
-            onRetry={handleRetry}
-          />
+          <MessageEnter key={message.id} animate={!initialIds.has(message.id)}>
+            <ChatMessage message={message} isMaximized={isMaximized} retryDisabled={isSending} onRetry={handleRetry} />
+          </MessageEnter>
         ))}
-        {isSending && <TypingIndicator />}
+        {isSending && (
+          <MessageEnter animate>
+            <TypingIndicator />
+          </MessageEnter>
+        )}
       </div>
 
-      <div className="shrink-0 border-t border-neutral-200 pb-2 dark:border-neutral-800">
+      <div data-chat-part className="shrink-0 border-t border-neutral-200/80 bg-white/60 pb-2 dark:border-white/[0.06] dark:bg-transparent">
         {!hasUserMessages && (
           <div className="pt-3">
             <SuggestionChips disabled={isSending} onSelect={handleSend} />
@@ -202,13 +259,13 @@ export function ChatWindow({ isMaximized, isMobile, inputRef, onClose, onToggleM
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleClear}
-              className="bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="bg-forest-700 text-white hover:bg-forest-800 focus-visible:ring-2 focus-visible:ring-forest-500"
             >
               Clear chat
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </motion.section>
+    </section>
   )
 }

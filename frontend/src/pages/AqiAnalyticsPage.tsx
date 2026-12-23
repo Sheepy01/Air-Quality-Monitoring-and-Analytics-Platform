@@ -77,11 +77,12 @@ export function AqiAnalyticsPage() {
       area: granularity !== 'day',
       showSymbols: granularity === 'year' || (granularity === 'month' && periods.length <= 24),
       markers,
+      aqi: metric === 'aqi',
       tooltipExtra: (i) => {
         const p = periods[i]
         const a = granularity === 'day' ? anomalyDates.get(p.period) : undefined
-        return `<div style="opacity:.7">${fmtInt(p.n)} station-days · ${p.stations} stations</div>${
-          a ? `<div style="margin-top:4px;color:${dark ? '#f87171' : '#b91c1c'}">Anomaly: typical for this month ≈ ${fmt(a.expected, digits || 1)}</div>` : ''
+        return `${fmtInt(p.n)} station-days · ${p.stations} stations${
+          a ? `<div style="margin-top:4px;opacity:1;color:${dark ? '#f87171' : '#b91c1c'}">Anomaly: typical for this month ≈ ${fmt(a.expected, digits || 1)}</div>` : ''
         }`
       },
     })
@@ -104,6 +105,7 @@ export function AqiAnalyticsPage() {
       digits: digits || 1,
       references: referencesFor(metric),
       showSymbols: true,
+      aqi: metric === 'aqi',
     })
   }, [heat.data, years, dark, metric, unit, digits])
 

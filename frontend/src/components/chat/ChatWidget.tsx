@@ -1,5 +1,5 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { cn } from '@/lib/utils'
 import { useChatStore } from '@/store/chatStore'
 import { ChatLauncher } from './ChatLauncher'
 import { ChatWindow } from './ChatWindow'
@@ -27,6 +27,14 @@ export function ChatWidget() {
   const launcherRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const wasOpen = useRef(isOpen)
+
+  // The window stays mounted while its closing animation plays
+  const [prevOpen, setPrevOpen] = useState(isOpen)
+  const [exiting, setExiting] = useState(false)
+  if (prevOpen !== isOpen) {
+    setPrevOpen(isOpen)
+    setExiting(!isOpen)
+  }
 
   const showMaximized = isOpen && isMaximized && !isMobile
   // The launcher would cover the full-screen / maximized panel's input
@@ -61,33 +69,27 @@ export function ChatWidget() {
 
   return (
     <>
-      <AnimatePresence>
-        {showMaximized && (
-          <motion.div
-            key="airbot-backdrop"
-            aria-hidden
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setMaximized(false)}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
-          />
+      {/* Backdrop for the maximized panel: always mounted so it can fade both ways */}
+      <div
+        aria-hidden
+        onClick={() => setMaximized(false)}
+        className={cn(
+          'fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-sm transition-opacity duration-300 ease-out',
+          showMaximized ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
-      </AnimatePresence>
+      />
 
-      <AnimatePresence>
-        {isOpen && (
-          <ChatWindow
-            key="airbot-window"
-            isMaximized={showMaximized}
-            isMobile={isMobile}
-            inputRef={inputRef}
-            onClose={close}
-            onToggleMaximize={toggleMaximize}
-          />
-        )}
-      </AnimatePresence>
+      {(isOpen || exiting) && (
+        <ChatWindow
+          closing={!isOpen}
+          onExited={() => setExiting(false)}
+          isMaximized={showMaximized}
+          isMobile={isMobile}
+          inputRef={inputRef}
+          onClose={close}
+          onToggleMaximize={toggleMaximize}
+        />
+      )}
 
       {showLauncher && <ChatLauncher ref={launcherRef} isOpen={isOpen} onToggle={toggle} />}
     </>

@@ -121,7 +121,7 @@ export function seriesColor(index: number, dark: boolean) {
 
 /** Each pollutant always keeps its own slot; AQI uses the brand emerald */
 export function metricColor(metric: MetricKey | WeatherKey, dark: boolean) {
-  if (metric === 'aqi') return dark ? '#34d399' : '#047857'
+  if (metric === 'aqi') return dark ? '#4cc38f' : '#17704f'
   const slot = [...POLLUTANTS, ...WEATHER].indexOf(metric as PollutantKey)
   return seriesColor(slot, dark)
 }
@@ -139,13 +139,14 @@ export const DIVERGING_LIGHT = ['#1757ac', '#519ced', '#b6d5f8', '#efefef', '#f6
 export const DIVERGING_DARK = ['#6aabf1', '#2370cd', '#1b3a5e', '#383838', '#5e2425', '#c93a3b', '#f08a8b']
 
 export function chartInk(dark: boolean) {
+  // Neutral inks share the app's warm/green-tinted grey scale; surface matches the card background
   return {
-    primary: dark ? '#efefef' : '#191919',
-    secondary: dark ? '#9c9c9c' : '#666666',
-    grid: dark ? '#303030' : '#e7e7e7',
-    axis: dark ? '#474747' : '#c2c2c2',
-    surface: dark ? '#171717' : '#ffffff',
-    muted: dark ? '#3f3f46' : '#d4d4d8',
+    primary: dark ? '#ecebe6' : '#161b19',
+    secondary: dark ? '#9fa19a' : '#5f615b',
+    grid: dark ? '#242a27' : '#ebe9e4',
+    axis: dark ? '#3a413d' : '#c9c7c0',
+    surface: dark ? '#161b19' : '#ffffff',
+    muted: dark ? '#3e413d' : '#d4d2ca',
     reference: dark ? '#f87171' : '#b91c1c',
   }
 }
